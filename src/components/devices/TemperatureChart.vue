@@ -84,32 +84,42 @@ function formatTime(timestamp: number): string {
   return date.toLocaleTimeString("ru", { hour: "2-digit", minute: "2-digit" });
 }
 
+function getRootScale() {
+  const rootSize = parseFloat(
+    getComputedStyle(document.documentElement).fontSize
+  );
+  return Number.isFinite(rootSize) && rootSize > 0 ? rootSize / 16 : 1;
+}
+
 function getAdaptive() {
+  const scale = getRootScale();
   if (!chartCanvas.value) {
     return {
-      width: 320,
-      height: 260,
-      paddingTop: 16,
-      paddingRight: 12,
-      paddingBottom: 24,
-      paddingLeft: 32,
-      fontSizeY: 11,
-      fontSizeX: 10,
-      lineWidth: 2,
+      scale,
+      width: 320 * scale,
+      height: 260 * scale,
+      paddingTop: 16 * scale,
+      paddingRight: 12 * scale,
+      paddingBottom: 24 * scale,
+      paddingLeft: 32 * scale,
+      fontSizeY: 11 * scale,
+      fontSizeX: 10 * scale,
+      lineWidth: 2 * scale,
     };
   }
   const width = chartCanvas.value.clientWidth || window.innerWidth;
-  const isMobile = width < 480;
+  const isMobile = width < 480 * scale;
   return {
+    scale,
     width,
-    height: isMobile ? 220 : 340,
-    paddingTop: isMobile ? 12 : 18,
-    paddingRight: isMobile ? 10 : 14,
-    paddingBottom: isMobile ? 22 : 26,
-    paddingLeft: isMobile ? 28 : 36,
-    fontSizeY: isMobile ? 10 : 12,
-    fontSizeX: isMobile ? 9 : 11,
-    lineWidth: isMobile ? 1.6 : 2.4,
+    height: (isMobile ? 220 : 340) * scale,
+    paddingTop: (isMobile ? 12 : 18) * scale,
+    paddingRight: (isMobile ? 10 : 14) * scale,
+    paddingBottom: (isMobile ? 22 : 26) * scale,
+    paddingLeft: (isMobile ? 28 : 36) * scale,
+    fontSizeY: (isMobile ? 10 : 12) * scale,
+    fontSizeX: (isMobile ? 9 : 11) * scale,
+    lineWidth: (isMobile ? 1.6 : 2.4) * scale,
   };
 }
 
@@ -139,8 +149,7 @@ function drawChart(highlightIndex: number | null = null) {
   const history = props.history;
   if (history.length < 2) {
     ctx.fillStyle = "#7b7e8a";
-    ctx.font =
-      "14px -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif";
+    ctx.font = `${14 * a.scale}px -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText("Недостаточно данных", width / 2, height / 2);
@@ -179,13 +188,13 @@ function drawChart(highlightIndex: number | null = null) {
     ctx.moveTo(padding.left, yy);
     ctx.lineTo(width - padding.right, yy);
     ctx.stroke();
-    ctx.fillText(value.toFixed(1) + "°", padding.left - 6, yy);
+    ctx.fillText(value.toFixed(1) + "°", padding.left - 6 * a.scale, yy);
   }
 
   // Пороговые линии, если заданы
   if (props.thresholds) {
     ctx.save();
-    ctx.setLineDash([4, 4]);
+    ctx.setLineDash([4 * a.scale, 4 * a.scale]);
     ctx.strokeStyle = "#f59e0b";
     ctx.lineWidth = 1;
     for (const threshold of [props.thresholds.min, props.thresholds.max]) {
@@ -252,7 +261,7 @@ function drawChart(highlightIndex: number | null = null) {
     ctx.fillText(
       formatTime(history[i]!.timestamp),
       x(history[i]!.timestamp),
-      height - padding.bottom + 6
+      height - padding.bottom + 6 * a.scale
     );
   }
 }
@@ -282,22 +291,24 @@ function positionTooltip(index: number) {
   const point = points.value[index];
   if (!point) return;
   const rect = chartCanvas.value.getBoundingClientRect();
-  const tooltipWidth = 110;
-  const tooltipHeight = 48;
+  const scale = getRootScale();
+  const tooltipWidth = 110 * scale;
+  const tooltipHeight = 48 * scale;
+  const margin = 4 * scale;
 
   let left = point.x - tooltipWidth / 2;
-  let top = point.y - tooltipHeight - 8;
+  let top = point.y - tooltipHeight - 8 * scale;
 
   if (top < 0) {
-    top = point.y + 8;
+    top = point.y + 8 * scale;
   }
-  if (left < 4) left = 4;
-  if (left + tooltipWidth > rect.width - 4) {
-    left = rect.width - tooltipWidth - 4;
+  if (left < margin) left = margin;
+  if (left + tooltipWidth > rect.width - margin) {
+    left = rect.width - tooltipWidth - margin;
   }
-  if (top < 4) top = 4;
-  if (top + tooltipHeight > rect.height - 4) {
-    top = rect.height - tooltipHeight - 4;
+  if (top < margin) top = margin;
+  if (top + tooltipHeight > rect.height - margin) {
+    top = rect.height - tooltipHeight - margin;
   }
 
   tooltip.value = {

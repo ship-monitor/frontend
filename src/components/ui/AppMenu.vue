@@ -40,7 +40,7 @@
       <div
         v-if="open"
         role="menu"
-        class="absolute right-0 top-[calc(100%+6px)] z-50 min-w-56 rounded-2xl border border-ink-200 bg-white py-2 shadow-[0_16px_32px_-12px_rgb(2_8_34/0.2)] origin-top-right"
+        class="absolute right-0 top-[calc(100%+0.375rem)] z-50 min-w-56 rounded-2xl border border-ink-200 bg-white py-2 shadow-[0_16px_32px_-12px_rgb(2_8_34/0.2)] origin-top-right"
       >
         <button
           v-for="item in items"

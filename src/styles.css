@@ -80,6 +80,7 @@
     -webkit-tap-highlight-color: transparent;
     @apply antialiased;
     touch-action: manipulation;
+    font-size: clamp(16px, calc(100vw / 120), 32px);
   }
 
   body {
@@ -96,7 +97,7 @@
   textarea,
   select {
     @apply text-base;
-    font-size: 16px !important;
+    font-size: 1rem !important;
   }
 
   /* Всё нажимаемое получает руку */

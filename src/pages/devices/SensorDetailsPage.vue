@@ -7,7 +7,7 @@
       <div class="h-8 w-48 bg-ink-100 rounded-lg animate-pulse" />
       <div class="app-card p-6 space-y-4">
         <div class="h-12 w-32 bg-ink-100 rounded-lg animate-pulse" />
-        <div class="h-[220px] bg-ink-100 rounded-xl animate-pulse" />
+        <div class="h-55 bg-ink-100 rounded-xl animate-pulse" />
       </div>
     </div>
 

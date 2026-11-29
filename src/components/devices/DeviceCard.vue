@@ -82,7 +82,7 @@
         <div
           v-for="i in 4"
           :key="i"
-          class="skeleton h-20 rounded-xl w-[calc(50%-4px)] sm:w-[calc(33.333%-5.34px)] lg:w-[calc(20%-6.4px)]"
+          class="skeleton h-20 rounded-xl w-[calc(50%-0.25rem)] sm:w-[calc(33.333%-0.334rem)] lg:w-[calc(20%-0.4rem)]"
         />
       </div>
 
