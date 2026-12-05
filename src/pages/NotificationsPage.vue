@@ -28,7 +28,7 @@
 
     <div
       v-if="loadError && notifications.length === 0"
-      class="app-card p-8 text-center animate-scale-in"
+      class="app-card p-4 text-center animate-scale-in"
     >
       <p class="text-lg font-semibold text-ink-900 mb-1">
         Не удалось загрузить уведомления
@@ -105,7 +105,7 @@
 
     <div
       v-else-if="visible.length === 0"
-      class="app-card p-8 text-center animate-scale-in"
+      class="app-card p-4 text-center animate-scale-in"
     >
       <template v-if="searching">
         <AppSpinner class="w-6 h-6 mx-auto mb-3 text-brand-500" />
@@ -139,13 +139,11 @@
           >
             {{ refreshing ? "Обновление..." : "Обновить" }}
           </AppButton>
-          <button
-            type="button"
-            class="text-brand-600 hover:text-brand-700 text-sm font-medium transition-colors touch-target"
+          <AppButton
             @click="resetFilters"
           >
             Сбросить фильтры
-          </button>
+          </AppButton>
         </div>
       </template>
     </div>
@@ -174,7 +172,7 @@
         :items="visible"
         menu
         :show-device="showDeviceName"
-        @select="openDevice"
+        @select="openNotification"
       />
 
       <div v-if="searching || canShowMore || loadMoreError">
@@ -192,7 +190,7 @@
             variant="secondary"
             class="w-full"
             :disabled="loadingMore"
-            @click="onShowMore"
+            @click="showMore"
           >
             {{ loadingMore ? "Загрузка..." : "Показать ещё" }}
           </AppButton>
@@ -262,30 +260,22 @@ const stale = computed(
   () => loadError.value !== "" && notifications.value.length > 0
 );
 
-function markVisibleRead() {
-  const ids = visible.value
-    .filter((item) => !item.isRead && !notificationsStore.isRead(item.id))
-    .map((item) => item.id);
-  void notificationsStore.markRead(ids);
-}
-
 async function load() {
   await refresh();
   if (loadError.value) return;
-  markVisibleRead();
   void notificationsStore.loadUnreadCount();
-}
-
-async function onShowMore() {
-  await showMore();
-  markVisibleRead();
 }
 
 onMounted(() => {
   void load();
 });
 
-function openDevice(item: NotificationItem) {
-  void router.push({ path: route.deviceDetails(item.deviceId) });
+function openNotification(item: NotificationItem) {
+  void router.push({
+    path:
+      item.sensorId !== null
+        ? route.sensorDetails(item.deviceId, item.sensorId)
+        : route.deviceDetails(item.deviceId),
+  });
 }
 </script>

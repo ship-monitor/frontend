@@ -65,7 +65,7 @@
     <!-- Ошибка загрузки -->
     <div
       v-if="devicesStore.loadError"
-      class="app-card p-8 text-center animate-scale-in"
+      class="app-card p-4 text-center animate-scale-in"
     >
       <p class="text-lg font-semibold text-ink-900 mb-1">
         Не удалось загрузить устройства
@@ -166,15 +166,14 @@
       <p class="text-sm">
         Ничего не найдено
       </p>
-      <button
-        class="mt-2 text-brand-600 hover:text-brand-700 text-sm font-medium"
+      <AppButton
         @click="
           searchQuery = '';
           statusFilter = 'all';
         "
       >
         Сбросить фильтры
-      </button>
+      </AppButton>
     </div>
 
     <!-- Список устройств -->
@@ -198,6 +197,7 @@ import { ref, computed, onMounted, onUnmounted, onActivated, watch } from "vue";
 import { ROUTES } from "@/constants/routes";
 import { useDevicesStore } from "@/stores/devicesStore";
 import DeviceCard from "@/components/devices/DeviceCard.vue";
+import AppButton from "@/components/ui/AppButton.vue";
 
 const devicesStore = useDevicesStore();
 

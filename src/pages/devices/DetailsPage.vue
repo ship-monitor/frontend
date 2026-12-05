@@ -1,5 +1,5 @@
 <template>
-  <div class="max-w-7xl mx-auto p-4 sm:p-6">
+  <div class="space-y-5 sm:space-y-6 animate-fade-in">
     <div
       v-if="loading"
       class="text-center py-12"
@@ -47,10 +47,7 @@
       </button>
     </div>
 
-    <div
-      v-else
-      class="space-y-6"
-    >
+    <template v-else>
       <DevicePageHeader
         :name="deviceName"
         :device-id="deviceId"
@@ -101,7 +98,7 @@
         @close="disconnectOpen = false"
         @confirm="onDisconnect"
       />
-    </div>
+    </template>
   </div>
 </template>
 

@@ -1,7 +1,7 @@
 <template>
   <div class="mb-6">
     <RouterLink
-      :to="route.dashboard()"
+      :to="backTo"
       class="group text-sm text-ink-500 hover:text-ink-700 mb-3 inline-flex items-center gap-1 touch-target transition-colors"
     >
       <span
@@ -47,6 +47,7 @@ import IconChevronLeft from "@/components/icons/IconChevronLeft.vue";
 import DeviceStatusLine from "@/components/devices/DeviceStatusLine.vue";
 import type { DeviceStatus } from "@/stores/devicesStore";
 import { route } from "@/constants/routes";
+import { useBackTo } from "@/composables/useBackTo";
 
 const props = defineProps<{
   name: string;
@@ -58,6 +59,8 @@ const props = defineProps<{
   batteryUpdatedAt?: number | null;
   powerConnected?: boolean | null;
 }>();
+
+const backTo = useBackTo(() => route.dashboard());
 
 const deviceStatus = computed<DeviceStatus>(() =>
   props.statusUnknown

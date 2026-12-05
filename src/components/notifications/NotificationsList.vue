@@ -28,8 +28,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, useId } from "vue";
+import { computed, useId, watch } from "vue";
 import NotificationRow from "@/components/notifications/NotificationRow.vue";
+import { useNotificationsStore } from "@/stores/notificationsStore";
 import {
   groupNotificationsByDay,
   type NotificationItem,
@@ -53,7 +54,20 @@ const props = withDefaults(
 
 const emit = defineEmits<{ select: [item: NotificationItem] }>();
 
+const store = useNotificationsStore();
+
 const headingId = useId();
 
 const groups = computed(() => groupNotificationsByDay(props.items));
+
+watch(
+  () => props.items,
+  (items) => {
+    const ids = items
+      .filter((item) => !item.isRead && !store.isRead(item.id))
+      .map((item) => item.id);
+    if (ids.length > 0) void store.markRead(ids);
+  },
+  { immediate: true }
+);
 </script>

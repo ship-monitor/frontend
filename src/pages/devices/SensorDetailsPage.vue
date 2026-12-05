@@ -1,5 +1,5 @@
 <template>
-  <div class="max-w-7xl mx-auto p-4 sm:p-6">
+  <div class="space-y-5 sm:space-y-6 animate-fade-in">
     <div
       v-if="loading"
       class="space-y-6"
@@ -29,13 +29,10 @@
       </button>
     </div>
 
-    <div
-      v-else
-      class="space-y-6"
-    >
+    <template v-else>
       <div class="mb-2">
         <RouterLink
-          :to="route.deviceDetails(deviceId)"
+          :to="backTo"
           class="group text-sm text-ink-500 hover:text-ink-700 mb-3 inline-flex items-center gap-1 touch-target transition-colors"
         >
           <span
@@ -54,7 +51,7 @@
             </svg>
             <IconChevronLeft class="size-4" />
           </span>
-          {{ sensor?.displayName ? "К устройству" : "Назад" }}
+          {{ backLabel }}
         </RouterLink>
         <div class="flex flex-wrap justify-between items-center gap-3">
           <h1
@@ -196,7 +193,7 @@
         empty-text="Датчик не передал данные о прошивке."
         @close="firmwareOpen = false"
       />
-    </div>
+    </template>
   </div>
 </template>
 
@@ -211,6 +208,7 @@ import AppInput from "@/components/ui/AppInput.vue";
 import AppButton from "@/components/ui/AppButton.vue";
 import SensorNotificationsCard from "@/components/notifications/SensorNotificationsCard.vue";
 import { route } from "@/constants/routes";
+import { useBackTo } from "@/composables/useBackTo";
 import { useSensorDetails } from "@/composables/useSensorDetails";
 
 const routeParams = useRoute();
@@ -239,6 +237,16 @@ const {
   saveError,
   saveSensorName,
 } = useSensorDetails(deviceId, sensorId);
+
+const devicePage = computed(() => route.deviceDetails(deviceId.value));
+
+const backTo = useBackTo(() => devicePage.value);
+
+const backLabel = computed(() =>
+  sensor.value?.displayName && backTo.value === devicePage.value
+    ? "К устройству"
+    : "Назад"
+);
 
 const firmwareOpen = ref(false);
 

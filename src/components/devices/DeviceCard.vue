@@ -71,7 +71,7 @@
     </button>
 
     <div
-      v-if="expanded"
+      v-if="expanded && sensorsToggleVisible"
       class="animate-fade-in"
     >
       <div
@@ -133,7 +133,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{ reloadSensors: [] }>();
 
-const expanded = ref(false);
+const expanded = ref(true);
 
 const sensorsError = computed(
   () => !props.sensorsLoading && props.sensors === undefined
