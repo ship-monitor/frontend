@@ -9,6 +9,7 @@ export type NotificationItem = {
   deviceName: string;
   sensorName: string | null;
   title: string;
+  type: string;
   severity: NotificationSeverity;
   occurredAt: number;
   value: string | null;
@@ -63,6 +64,16 @@ export const SEVERITY_VALUE_CLASS: Record<NotificationSeverity, string> = {
   info: "text-ink-900",
 };
 
+const TYPE_RING_CLASS: Record<string, string> = {
+  "temperature-high": "border-red-500 text-red-600",
+  "temperature-low": "border-sky-500 text-sky-600",
+};
+
+const TYPE_VALUE_CLASS: Record<string, string> = {
+  "temperature-high": "text-red-600",
+  "temperature-low": "text-sky-600",
+};
+
 export const SEVERITY_FILTERS: Array<{
   value: NotificationSeverityFilter;
   label: string;
@@ -76,6 +87,12 @@ export const SEVERITY_FILTERS: Array<{
 
 export const severityName = (severity: NotificationSeverity): string =>
   SEVERITY_NAME[severity];
+
+export const notificationRingClass = (item: NotificationItem): string =>
+  TYPE_RING_CLASS[item.type] ?? SEVERITY_RING_CLASS[item.severity];
+
+export const notificationValueClass = (item: NotificationItem): string =>
+  TYPE_VALUE_CLASS[item.type] ?? SEVERITY_VALUE_CLASS[item.severity];
 
 export const parseSeverityFilter = (
   value: unknown
@@ -98,6 +115,7 @@ export const notificationItem = (
     deviceName,
     sensorName,
     title: TITLES[item.type] ?? item.type,
+    type: item.type,
     severity: item.severity,
     occurredAt: item.occurredAt,
     value:

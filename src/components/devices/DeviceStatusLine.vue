@@ -18,6 +18,7 @@
       <span
         v-if="onBattery"
         class="inline-flex items-center gap-1"
+        :class="{ 'text-red-600': lowBattery }"
       >
         <icon-battery class="size-3.5" />
         <template v-if="batteryLevel !== null">
@@ -45,6 +46,7 @@
 import { computed } from "vue";
 import AppTooltip from "@/components/ui/AppTooltip.vue";
 import IconBattery from "@/components/icons/IconBattery.vue";
+import { LOW_BATTERY_LEVEL } from "@/constants/battery";
 import type { DeviceStatus } from "@/stores/devicesStore";
 import { formatInfoTime } from "@/utils/datetime";
 
@@ -63,6 +65,12 @@ const down = computed(
 );
 const onBattery = computed(() => props.powerConnected === false);
 const visible = computed(() => down.value || onBattery.value);
+
+const lowBattery = computed(
+  () =>
+    props.batteryLevel !== null &&
+    Math.round(props.batteryLevel ?? 0) < LOW_BATTERY_LEVEL
+);
 
 const statusLabel = computed(() =>
   props.status === "error" ? "Ошибка связи" : "Не в сети"

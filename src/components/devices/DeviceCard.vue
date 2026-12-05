@@ -1,58 +1,62 @@
 <template>
-  <div
-    class="app-card app-card-hover overflow-hidden"
-    :class="{
-      'opacity-60': device.status === 'offline' || device.status === 'error',
-    }"
-  >
-    <div class="flex items-start">
+  <div class="flex flex-col">
+    <div class="flex items-center gap-x-3">
+      <h3
+        class="min-w-0 font-semibold text-sm sm:text-base truncate"
+        :class="down ? 'text-red-600' : 'text-ink-900'"
+      >
+        {{ device.name }}
+      </h3>
+
       <RouterLink
         :to="route.deviceDetails(device.id)"
-        class="min-w-0 flex-1 px-4 py-4 sm:px-5 sm:pt-5 active:scale-[0.98]"
-        :aria-label="linkLabel()"
+        class="-my-2.5 -mx-2.5 flex size-11 shrink-0 items-center justify-center rounded-full text-ink-900 transition-colors hover:bg-ink-100 active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
+        :aria-label="`Страница устройства ${device.name}`"
       >
-        <h3 class="font-semibold text-ink-900 text-sm sm:text-base truncate">
-          {{ device.name }}
-        </h3>
-
-        <DeviceStatusLine
-          class="mt-1.5 pb-2"
-          :status="device.status"
-          :battery-level="device.batteryLevel"
-          :power-connected="device.powerConnected"
-          :updated-at="infoUpdatedAt"
-        />
+        <span
+          class="flex size-6 items-center justify-center rounded-full border border-current"
+        >
+          <IconChevronRight class="size-4" />
+        </span>
       </RouterLink>
 
-      <button
-        v-if="sensorsToggleVisible"
-        type="button"
-        class="shrink-0 mr-2 mt-2 p-2.5 justify-items-center rounded-lg text-ink-400 hover:text-ink-700 hover:bg-ink-50 transition-colors touch-target"
-        :aria-expanded="expanded"
-        aria-label="Датчики"
-        @click="expanded = !expanded"
-      >
-        <svg
-          class="size-5 transition-transform duration-200"
-          :class="expanded ? 'rotate-180' : ''"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M19 9l-7 7-7-7"
-          />
-        </svg>
-      </button>
+      <DeviceStatusLine
+        :status="device.status"
+        :battery-level="device.batteryLevel"
+        :power-connected="device.powerConnected"
+        :updated-at="infoUpdatedAt"
+      />
     </div>
+
+    <button
+      v-if="sensorsToggleVisible"
+      type="button"
+      class="self-start inline-flex items-center gap-1 text-sm text-ink-500 transition-colors hover:text-ink-700 touch-target"
+      :aria-expanded="expanded"
+      :aria-label="expanded ? 'Свернуть датчики' : 'Развернуть датчики'"
+      @click="expanded = !expanded"
+    >
+      {{ expanded ? "свернуть" : "развернуть" }}
+      <svg
+        class="size-4 transition-transform duration-200"
+        :class="expanded ? '' : 'rotate-180'"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+      >
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+          d="M19 9l-7 7-7-7"
+        />
+      </svg>
+    </button>
 
     <div
       v-if="expanded"
-      class="px-4 pb-4 sm:px-5 sm:pb-5 pt-0 animate-fade-in"
+      class="animate-fade-in"
     >
       <div
         v-if="sensorsLoading"
@@ -103,7 +107,7 @@ import { route } from "@/constants/routes";
 import DeviceStatusLine from "@/components/devices/DeviceStatusLine.vue";
 import SensorTiles from "@/components/devices/SensorTiles.vue";
 import AppButton from "@/components/ui/AppButton.vue";
-import { formatInfoTime } from "@/utils/datetime";
+import IconChevronRight from "@/components/icons/IconChevronRight.vue";
 
 const props = defineProps<{
   device: DeviceSummary;
@@ -129,19 +133,6 @@ const down = computed(
 
 const onBattery = computed(() => props.device.powerConnected === false);
 
-const statusLabel = computed(() => {
-  switch (props.device.status) {
-    case "online":
-      return "В сети";
-    case "offline":
-      return "Не в сети";
-    case "error":
-      return "Ошибка связи";
-    default:
-      return "Статус неизвестен";
-  }
-});
-
 const infoUpdatedAt = computed(() => {
   const times = [
     down.value ? props.device.lastSeen : null,
@@ -150,17 +141,4 @@ const infoUpdatedAt = computed(() => {
 
   return times.length > 0 ? Math.max(...times) : null;
 });
-
-function linkLabel(): string {
-  const parts = [`Устройство ${props.device.name}`, statusLabel.value];
-
-  if (onBattery.value && props.device.batteryLevel !== null) {
-    parts.push(`батарея ${Math.round(props.device.batteryLevel)}%`);
-  }
-  if (infoUpdatedAt.value !== null) {
-    parts.push(`информация от ${formatInfoTime(infoUpdatedAt.value)}`);
-  }
-
-  return parts.join(", ");
-}
 </script>

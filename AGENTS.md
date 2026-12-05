@@ -24,10 +24,12 @@ Guidance for AI agents working in this repository.
 - После изменений `../cloud/specs/openapi.yml` — регенерировать клиент
   (`npm run api:generate`).
 - Стенд: WSL; контейнеры cloud → `go run ./cmd/server` (:6767) → хаб
-  (`../hub-service`, `go run ./cmd/service`) → `npm run dev` (:5173).
-  После остановки wsl-обёрток внутри WSL: `pkill -f 'go-build.*/(exe/)?server$'`
-  (хаб — тот же шаблон с `service`). `go run` кладёт бинарник в
-  `~/.cache/go-build/…-d/`, поэтому старый шаблон `exe/server` никого не находит.
+  (`../hub-service`: сначала эмулятор датчиков `go run ./cmd/sensor-em`, затем
+  `go run ./cmd/service`; без эмулятора хаб работает, но датчиков нет) →
+  `npm run dev` (:5173). После остановки wsl-обёрток внутри WSL:
+  `pkill -f 'go-build.*/(exe/)?server$'` (хаб — тот же шаблон с `service`).
+  `go run` кладёт бинарник в `~/.cache/go-build/…-d/`, поэтому старый шаблон
+  `exe/server` никого не находит.
 
 ## Cabinet (корень репозитория)
 

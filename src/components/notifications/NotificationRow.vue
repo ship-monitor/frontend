@@ -33,7 +33,7 @@
           :class="ringClass"
           aria-hidden="true"
         >
-          <IconBell class="size-5" />
+          <IconAlert class="size-6" />
         </span>
 
         <span class="min-w-0 flex-1">
@@ -56,7 +56,7 @@
             <span
               v-if="item.value"
               class="font-semibold"
-              :class="SEVERITY_VALUE_CLASS[item.severity]"
+              :class="valueClass"
             >{{ item.value }}</span>
           </span>
         </span>
@@ -95,15 +95,15 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import IconBell from "@/components/icons/IconBell.vue";
+import IconAlert from "@/components/icons/IconAlert.vue";
 import AppMenu, { type AppMenuItem } from "@/components/ui/AppMenu.vue";
 import { useNotificationsStore } from "@/stores/notificationsStore";
 import {
   formatNotificationTime,
   notificationPlace,
+  notificationRingClass,
+  notificationValueClass,
   READ_RING_CLASS,
-  SEVERITY_RING_CLASS,
-  SEVERITY_VALUE_CLASS,
   severityName,
   type NotificationItem,
 } from "@/utils/notifications";
@@ -128,8 +128,9 @@ const actionError = ref("");
 
 const isRead = computed(() => props.item.isRead || store.isRead(props.item.id));
 const ringClass = computed(() =>
-  isRead.value ? READ_RING_CLASS : SEVERITY_RING_CLASS[props.item.severity]
+  isRead.value ? READ_RING_CLASS : notificationRingClass(props.item)
 );
+const valueClass = computed(() => notificationValueClass(props.item));
 const place = computed(() => notificationPlace(props.item, props.showDevice));
 const time = computed(() => formatNotificationTime(props.item.occurredAt));
 const isoTime = computed(() => new Date(props.item.occurredAt).toISOString());

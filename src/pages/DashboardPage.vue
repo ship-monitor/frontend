@@ -84,16 +84,24 @@
     <!-- Загрузка (skeleton) -->
     <div
       v-else-if="devicesStore.loading"
-      class="flex flex-col gap-3 sm:gap-4"
+      class="flex flex-col gap-6 sm:gap-8"
     >
       <div
         v-for="i in 3"
         :key="i"
-        class="app-card p-5"
       >
-        <div class="skeleton h-5 w-32 mb-3" />
-        <div class="skeleton h-3 w-20 mb-6" />
-        <div class="skeleton h-12 w-24 mx-auto" />
+        <div class="flex items-center gap-x-3">
+          <div class="skeleton h-6 w-40" />
+          <div class="skeleton size-6 rounded-full" />
+        </div>
+        <div class="skeleton my-2.5 h-5 w-28" />
+        <div class="flex flex-wrap gap-2">
+          <div
+            v-for="j in 4"
+            :key="j"
+            class="skeleton h-20 rounded-xl w-[calc(50%-0.25rem)] sm:w-[calc(33.333%-0.334rem)] lg:w-[calc(20%-0.4rem)]"
+          />
+        </div>
       </div>
     </div>
 
@@ -172,7 +180,7 @@
     <!-- Список устройств -->
     <div
       v-else
-      class="flex flex-col gap-3 sm:gap-4"
+      class="flex flex-col gap-6 sm:gap-8"
     >
       <device-card
         v-for="device in filteredDevices"

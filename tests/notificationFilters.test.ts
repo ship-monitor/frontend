@@ -7,6 +7,8 @@ import {
   notificationDayLabel,
   notificationItem,
   notificationPlace,
+  notificationRingClass,
+  notificationValueClass,
   parseSeverityFilter,
   SEVERITY_FILTERS,
   type NotificationItem,
@@ -42,6 +44,7 @@ const item = (overrides: Partial<NotificationItem>): NotificationItem => ({
   deviceName: "Сектор 1",
   sensorName: "coldstat-sensor-1",
   title: "Температура выше нормы",
+  type: "temperature-high",
   severity: "critical",
   occurredAt: at(0, 10),
   value: "-16.0°C",
@@ -74,6 +77,7 @@ describe("notificationItem", () => {
       deviceName: "Хаб",
       sensorName: null,
       title: "firmware-updated",
+      type: "firmware-updated",
       severity: "info",
       value: null,
     });
@@ -87,6 +91,40 @@ describe("notificationItem", () => {
     );
 
     expect(mapped.value).toBeNull();
+  });
+});
+
+describe("notificationRingClass", () => {
+  it("colors temperature alerts by direction rather than severity", () => {
+    expect(notificationRingClass(item({ type: "temperature-high" }))).toBe(
+      "border-red-500 text-red-600"
+    );
+    expect(
+      notificationRingClass(item({ type: "temperature-low", severity: "info" }))
+    ).toBe("border-sky-500 text-sky-600");
+  });
+
+  it("falls back to severity for other notification types", () => {
+    expect(notificationRingClass(item({ type: "firmware-updated" }))).toBe(
+      "border-red-500 text-red-600"
+    );
+    expect(
+      notificationRingClass(item({ type: "firmware-updated", severity: "warning" }))
+    ).toBe("border-amber-500 text-amber-600");
+  });
+});
+
+describe("notificationValueClass", () => {
+  it("colors the value by direction and falls back to severity", () => {
+    expect(notificationValueClass(item({ type: "temperature-low" }))).toBe(
+      "text-sky-600"
+    );
+    expect(notificationValueClass(item({ type: "firmware-updated" }))).toBe(
+      "text-red-600"
+    );
+    expect(
+      notificationValueClass(item({ type: "firmware-updated", severity: "info" }))
+    ).toBe("text-ink-900");
   });
 });
 

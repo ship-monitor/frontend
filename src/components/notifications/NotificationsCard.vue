@@ -78,7 +78,7 @@
             :key="item.id"
             :item="item"
             variant="compact"
-            :interactive="item.sensorName !== null"
+            :interactive="item.sensorId !== null"
             @select="openSensor"
           />
         </ul>
