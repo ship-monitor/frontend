@@ -2,9 +2,24 @@
   <div class="mb-6">
     <RouterLink
       :to="route.dashboard()"
-      class="text-sm text-ink-500 hover:text-ink-700 mb-3 inline-flex items-center gap-1 touch-target transition-colors"
+      class="group text-sm text-ink-500 hover:text-ink-700 mb-3 inline-flex items-center gap-1 touch-target transition-colors"
     >
-      <IconArrowToLeft class="size-4" />
+      <span
+        class="relative -ml-1 flex items-center transition-transform duration-200 ease-out group-hover:-translate-x-1"
+      >
+        <svg
+          class="absolute top-1/2 left-1.5 h-4 w-4 -translate-y-1/2 origin-left scale-x-0 transition-transform duration-200 ease-out group-hover:scale-x-100"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M1 12H15" />
+        </svg>
+        <IconChevronLeft class="size-4" />
+      </span>
       Назад
     </RouterLink>
     <div class="flex flex-wrap justify-between items-center gap-3">
@@ -28,7 +43,7 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
-import IconArrowToLeft from "@/components/icons/IconArrowToLeft.vue";
+import IconChevronLeft from "@/components/icons/IconChevronLeft.vue";
 import DeviceStatusLine from "@/components/devices/DeviceStatusLine.vue";
 import type { DeviceStatus } from "@/stores/devicesStore";
 import { route } from "@/constants/routes";

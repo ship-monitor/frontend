@@ -38,10 +38,11 @@ const page = (
 ): Result<NotificationPage, string> =>
   Result.ok({ items, nextCursor, hasMore: nextCursor !== null });
 
-const feedFor = (device: string, sensor: string) =>
+const feedFor = (device: string, sensor: string, name = "") =>
   useSensorNotifications(
     computed(() => device),
-    computed(() => sensor)
+    computed(() => sensor),
+    computed(() => name)
   );
 
 describe("useSensorNotifications", () => {
@@ -66,6 +67,36 @@ describe("useSensorNotifications", () => {
       { id: "n1", title: "Температура выше нормы", sensorName: null },
       { id: "n2", sensorName: null },
     ]);
+  });
+
+  it("names the sensor in every notification", async () => {
+    mocked.mockResolvedValue(page([raw("n2", "s1", 30), raw("n1", "s1")]));
+
+    const feed = feedFor("d1", "s1", "Холодильник");
+    await feed.reload();
+
+    expect(feed.items.value.map((item) => item.sensorName)).toEqual([
+      "Холодильник",
+      "Холодильник",
+    ]);
+  });
+
+  it("picks up the sensor name when it arrives later", async () => {
+    mocked.mockResolvedValue(page([raw("n1", "s1")]));
+    const name = ref("");
+
+    const feed = useSensorNotifications(
+      computed(() => "d1"),
+      computed(() => "s1"),
+      computed(() => name.value)
+    );
+    await feed.reload();
+    expect(feed.items.value[0]?.sensorName).toBeNull();
+
+    name.value = "Холодильник";
+
+    expect(feed.items.value[0]?.sensorName).toBe("Холодильник");
+    expect(mocked).toHaveBeenCalledTimes(1);
   });
 
   it("asks for the next page until the sensor has enough", async () => {
@@ -165,7 +196,8 @@ describe("useSensorNotifications", () => {
 
     const feed = useSensorNotifications(
       computed(() => "d1"),
-      computed(() => sensor.value)
+      computed(() => sensor.value),
+      computed(() => "")
     );
     void feed.reload();
 

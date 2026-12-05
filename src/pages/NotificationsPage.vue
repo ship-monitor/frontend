@@ -169,29 +169,13 @@
         </button>
       </p>
 
-      <section
-        v-for="group in groups"
-        :key="group.key"
-        :aria-labelledby="`notifications-${group.key}`"
-        class="max-w-200 w-full"
-      >
-        <h2
-          :id="`notifications-${group.key}`"
-          class="text-ink-500"
-        >
-          {{ group.label }}
-        </h2>
-        <ul class="mt-2 space-y-3">
-          <NotificationRow
-            v-for="item in group.items"
-            :key="item.id"
-            :item="item"
-            menu
-            :show-device="showDeviceName"
-            @select="openDevice"
-          />
-        </ul>
-      </section>
+      <NotificationsList
+        class="max-w-200"
+        :items="visible"
+        menu
+        :show-device="showDeviceName"
+        @select="openDevice"
+      />
 
       <div v-if="searching || canShowMore || loadMoreError">
         <p
@@ -229,7 +213,7 @@
 import { computed, onMounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import IconBell from "@/components/icons/IconBell.vue";
-import NotificationRow from "@/components/notifications/NotificationRow.vue";
+import NotificationsList from "@/components/notifications/NotificationsList.vue";
 import AppButton from "@/components/ui/AppButton.vue";
 import AppChips from "@/components/ui/AppChips.vue";
 import AppSelect from "@/components/ui/AppSelect.vue";
@@ -237,11 +221,7 @@ import AppSpinner from "@/components/ui/AppSpinner.vue";
 import { useNotificationsPage } from "@/composables/useNotificationsPage";
 import { ROUTES, route } from "@/constants/routes";
 import { useNotificationsStore } from "@/stores/notificationsStore";
-import {
-  groupNotificationsByDay,
-  SEVERITY_FILTERS,
-  type NotificationItem,
-} from "@/utils/notifications";
+import { SEVERITY_FILTERS, type NotificationItem } from "@/utils/notifications";
 
 const router = useRouter();
 const routeParams = useRoute();
@@ -281,8 +261,6 @@ const {
 const stale = computed(
   () => loadError.value !== "" && notifications.value.length > 0
 );
-
-const groups = computed(() => groupNotificationsByDay(visible.value));
 
 function markVisibleRead() {
   const ids = visible.value

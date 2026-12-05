@@ -11,7 +11,8 @@ const byNewest = (a: DeviceNotification, b: DeviceNotification): number =>
 
 export function useSensorNotifications(
   deviceId: ComputedRef<string>,
-  sensorId: ComputedRef<string>
+  sensorId: ComputedRef<string>,
+  sensorName: ComputedRef<string>
 ) {
   const raw = ref<DeviceNotification[]>([]);
   const loading = ref(true);
@@ -56,7 +57,9 @@ export function useSensorNotifications(
   }
 
   const items = computed(() =>
-    raw.value.map((item) => notificationItem(item, "", null))
+    raw.value.map((item) =>
+      notificationItem(item, "", sensorName.value || null)
+    )
   );
 
   watch([deviceId, sensorId], () => {

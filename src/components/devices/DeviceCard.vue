@@ -2,23 +2,39 @@
   <div class="flex flex-col">
     <div class="flex items-center gap-x-3">
       <h3
-        class="min-w-0 font-semibold text-sm sm:text-base truncate"
+        class="min-w-0 font-semibold text-sm sm:text-base"
         :class="down ? 'text-red-600' : 'text-ink-900'"
       >
-        {{ device.name }}
-      </h3>
-
-      <RouterLink
-        :to="route.deviceDetails(device.id)"
-        class="-my-2.5 -mx-2.5 flex size-11 shrink-0 items-center justify-center rounded-full text-ink-900 transition-colors hover:bg-ink-100 active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
-        :aria-label="`Страница устройства ${device.name}`"
-      >
-        <span
-          class="flex size-6 items-center justify-center rounded-full border border-current"
+        <RouterLink
+          :to="route.deviceDetails(device.id)"
+          class="group -my-2.5 -mx-2.5 flex items-center gap-x-3 rounded-full px-2.5 py-2.5 underline-offset-2 hover:underline active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
         >
-          <IconChevronRight class="size-4" />
-        </span>
-      </RouterLink>
+          <span class="truncate">{{ device.name }}</span>
+          <span
+            class="-my-2.5 -mx-2.5 flex size-11 shrink-0 items-center justify-center"
+          >
+            <span
+              class="relative flex items-center transition-transform duration-200 ease-out group-hover:translate-x-1"
+            >
+              <svg
+                class="absolute top-1/2 right-1.5 h-4 w-4 -translate-y-1/2 origin-right scale-x-0 transition-transform duration-200 ease-out group-hover:scale-x-100"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <path d="M23 12H9" />
+              </svg>
+              <IconChevronRight
+                class="size-4"
+                aria-hidden="true"
+              />
+            </span>
+          </span>
+        </RouterLink>
+      </h3>
 
       <DeviceStatusLine
         :status="device.status"

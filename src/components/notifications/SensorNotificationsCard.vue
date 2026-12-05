@@ -17,11 +17,13 @@ import { route } from "@/constants/routes";
 const props = defineProps<{
   deviceId: string;
   sensorId: string;
+  sensorName: string;
 }>();
 
 const { items, loading, loadError, reload } = useSensorNotifications(
   computed(() => props.deviceId),
-  computed(() => props.sensorId)
+  computed(() => props.sensorId),
+  computed(() => props.sensorName)
 );
 
 onMounted(() => {

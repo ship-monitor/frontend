@@ -14,13 +14,7 @@
   >
     <div
       class="flex items-center"
-      :class="
-        variant === 'card'
-          ? 'gap-4 p-3'
-          : variant === 'compact'
-            ? 'gap-3 p-2.5'
-            : 'gap-3 px-4 py-2.5'
-      "
+      :class="variant === 'card' ? 'gap-4 p-3' : 'gap-3 px-4 py-2.5'"
     >
       <component
         :is="interactive ? 'button' : 'div'"
@@ -40,15 +34,9 @@
           <span class="block truncate font-semibold text-ink-900">
             <span class="sr-only"> {{ severityName(item.severity) }}. </span>
             {{ item.title }}
-            <template v-if="variant === 'compact' && place">
-              <span class="font-normal text-ink-500"> · {{ place }}</span>
-            </template>
           </span>
 
-          <span
-            v-if="variant !== 'compact'"
-            class="block text-ink-500"
-          >
+          <span class="block text-ink-500">
             <template v-if="place">
               {{ place }}
               <template v-if="item.value"> · </template>
@@ -115,7 +103,7 @@ const props = withDefaults(
     item: NotificationItem;
     showDevice?: boolean;
     interactive?: boolean;
-    variant?: "card" | "compact" | "plain";
+    variant?: "card" | "plain";
     menu?: boolean;
   }>(),
   { showDevice: false, interactive: true, variant: "card", menu: false }

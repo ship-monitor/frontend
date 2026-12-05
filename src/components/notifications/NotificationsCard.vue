@@ -1,21 +1,41 @@
 <template>
   <section class="app-card p-6">
-    <div class="flex items-center justify-between gap-4">
+    <div class="flex items-center">
       <h2 class="text-lg font-bold text-ink-900">
-        Уведомления
-      </h2>
-      <router-link
-        v-if="items.length > 0"
-        :to="linkTo"
-        class="-my-2.5 -mr-2.5 flex size-11 items-center justify-center rounded-full text-ink-900 transition-colors hover:bg-ink-100 active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
-        aria-label="Все уведомления"
-      >
-        <span
-          class="flex size-6 items-center justify-center rounded-full border border-current"
+        <router-link
+          v-if="items.length > 0"
+          :to="linkTo"
+          class="group -my-2.5 -mx-2.5 flex items-center gap-x-3 rounded-full px-2.5 py-2.5 underline-offset-2 hover:underline active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
         >
-          <IconChevronRight class="size-4" />
-        </span>
-      </router-link>
+          Уведомления
+          <span
+            class="-my-2.5 -mx-2.5 flex size-11 shrink-0 items-center justify-center"
+          >
+            <span
+              class="relative flex items-center transition-transform duration-200 ease-out group-hover:translate-x-1"
+            >
+              <svg
+                class="absolute top-1/2 right-1.5 h-4 w-4 -translate-y-1/2 origin-right scale-x-0 transition-transform duration-200 ease-out group-hover:scale-x-100"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <path d="M23 12H9" />
+              </svg>
+              <IconChevronRight
+                class="size-4"
+                aria-hidden="true"
+              />
+            </span>
+          </span>
+        </router-link>
+        <template v-else>
+          Уведомления
+        </template>
+      </h2>
     </div>
 
     <div
@@ -27,10 +47,13 @@
       <div
         v-for="i in 3"
         :key="i"
-        class="flex items-center gap-3 rounded-2xl border border-ink-200 p-2.5"
+        class="flex items-center gap-4 rounded-2xl border border-ink-200 p-3"
       >
         <div class="skeleton size-10 shrink-0" />
-        <div class="skeleton h-4 w-44 max-w-full flex-1" />
+        <div class="min-w-0 flex-1">
+          <div class="skeleton mb-3 h-4 w-44 max-w-full" />
+          <div class="skeleton h-3 w-28" />
+        </div>
         <div class="skeleton h-3 w-12" />
       </div>
     </div>
@@ -57,49 +80,26 @@
       Уведомлений нет. Когда датчик выйдет за нормы, здесь появится оповещение.
     </p>
 
-    <div
+    <NotificationsList
       v-else
-      class="mt-4 space-y-5"
-    >
-      <section
-        v-for="group in groups"
-        :key="group.key"
-        :aria-labelledby="`notifications-${group.key}`"
-      >
-        <h3
-          :id="`notifications-${group.key}`"
-          class="text-ink-500"
-        >
-          {{ group.label }}
-        </h3>
-        <ul class="mt-2 space-y-3">
-          <NotificationRow
-            v-for="item in group.items"
-            :key="item.id"
-            :item="item"
-            variant="compact"
-            :interactive="item.sensorId !== null"
-            @select="openSensor"
-          />
-        </ul>
-      </section>
-    </div>
+      class="mt-4"
+      :items="items"
+      heading="h3"
+      :is-interactive="hasSensor"
+      @select="openSensor"
+    />
   </section>
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
 import { useRouter, type RouteLocationRaw } from "vue-router";
 import IconChevronRight from "@/components/icons/IconChevronRight.vue";
 import AppButton from "@/components/ui/AppButton.vue";
-import NotificationRow from "@/components/notifications/NotificationRow.vue";
+import NotificationsList from "@/components/notifications/NotificationsList.vue";
 import { route } from "@/constants/routes";
-import {
-  groupNotificationsByDay,
-  type NotificationItem,
-} from "@/utils/notifications";
+import type { NotificationItem } from "@/utils/notifications";
 
-const props = defineProps<{
+defineProps<{
   items: NotificationItem[];
   loading: boolean;
   loadError: string;
@@ -110,7 +110,7 @@ const emit = defineEmits<{ reload: [] }>();
 
 const router = useRouter();
 
-const groups = computed(() => groupNotificationsByDay(props.items));
+const hasSensor = (item: NotificationItem) => item.sensorId !== null;
 
 function openSensor(item: NotificationItem) {
   if (item.sensorId === null) return;
