@@ -56,7 +56,9 @@
         :device-id="deviceId"
         :is-connected="deviceIsConnected"
         :status-unknown="statusUnknown"
+        :last-seen="lastSeen"
         :battery-level="metrics.batteryLevel"
+        :battery-updated-at="metrics.batteryUpdatedAt"
         :power-connected="metrics.powerConnected"
       >
         <template #actions>
@@ -131,6 +133,7 @@ const {
   deviceName,
   deviceFirmware,
   deviceIsConnected,
+  lastSeen,
   statusUnknown,
   metrics,
   sensors,

@@ -48,22 +48,12 @@
             {{ sensor?.displayName || "Датчик" }}
           </h1>
           <div class="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
-            <div
-              v-if="metrics.powerConnected === false"
-              class="flex flex-col items-end text-xs text-ink-400"
-            >
-              <span class="inline-flex items-center gap-1 text-amber-600">
-                <IconPlug class="size-4" />
-                От батареи
-              </span>
-              <span
-                v-if="metrics.batteryLevel !== null"
-                class="inline-flex items-center gap-1"
-              >
-                <IconBattery class="size-4" />
-                {{ Math.round(metrics.batteryLevel ?? 0) }}%
-              </span>
-            </div>
+            <DeviceStatusLine
+              status="online"
+              :battery-level="metrics.batteryLevel"
+              :power-connected="metrics.powerConnected"
+              :updated-at="metrics.batteryUpdatedAt"
+            />
             <AppButton
               variant="primary"
               @click="firmwareOpen = true"
@@ -178,6 +168,11 @@
         </div>
       </div>
 
+      <SensorNotificationsCard
+        :device-id="deviceId"
+        :sensor-id="sensorId"
+      />
+
       <FirmwareModal
         :open="firmwareOpen"
         :firmware="sensor?.firmware"
@@ -193,12 +188,12 @@
 import { computed, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import IconArrowToLeft from "@/components/icons/IconArrowToLeft.vue";
-import IconBattery from "@/components/icons/IconBattery.vue";
-import IconPlug from "@/components/icons/IconPlug.vue";
+import DeviceStatusLine from "@/components/devices/DeviceStatusLine.vue";
 import TemperatureChart from "@/components/devices/TemperatureChart.vue";
 import FirmwareModal from "@/components/devices/FirmwareModal.vue";
 import AppInput from "@/components/ui/AppInput.vue";
 import AppButton from "@/components/ui/AppButton.vue";
+import SensorNotificationsCard from "@/components/notifications/SensorNotificationsCard.vue";
 import { route } from "@/constants/routes";
 import { useSensorDetails } from "@/composables/useSensorDetails";
 

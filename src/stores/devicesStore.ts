@@ -16,7 +16,9 @@ export interface DeviceSummary {
   id: string;
   name: string;
   status: DeviceStatus;
+  lastSeen: number | null;
   batteryLevel: number | null;
+  batteryUpdatedAt: number | null;
   powerConnected: boolean | null;
 }
 
@@ -67,7 +69,7 @@ function isDown(status: DeviceStatus | undefined): boolean {
 
 type MetricsSnapshot = Pick<
   MetricsSummary,
-  "batteryLevel" | "powerConnected"
+  "batteryLevel" | "batteryUpdatedAt" | "powerConnected"
 >;
 
 async function fetchMetrics(
@@ -142,7 +144,9 @@ export const useDevicesStore = defineStore("devices-store", {
             history,
             previousDevices.get(device.id)?.status
           ),
+          lastSeen: status.isOk ? status.value.lastSeen : null,
           batteryLevel: metrics?.batteryLevel ?? null,
+          batteryUpdatedAt: metrics?.batteryUpdatedAt ?? null,
           powerConnected: metrics?.powerConnected ?? null,
         };
       });

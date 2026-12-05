@@ -14,32 +14,12 @@
         </h1>
       </div>
       <div class="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
-        <div class="flex flex-col items-end">
-          <span
-            v-if="!statusUnknown && !isConnected"
-            class="inline-flex items-center gap-1.5 text-xs text-ink-500"
-            role="status"
-          >
-            <span class="w-2 h-2 rounded-full bg-red-400" />
-            Не в сети
-          </span>
-          <span
-            v-if="powerConnected === false"
-            class="inline-flex items-center gap-3 text-xs text-ink-400"
-          >
-            <span class="inline-flex items-center gap-1 text-amber-600">
-              <icon-plug class="size-4" />
-              От батареи
-            </span>
-            <span
-              v-if="batteryLevel !== null"
-              class="inline-flex items-center gap-1"
-            >
-              <icon-battery class="size-4" />
-              {{ Math.round(batteryLevel ?? 0) }}%
-            </span>
-          </span>
-        </div>
+        <DeviceStatusLine
+          :status="deviceStatus"
+          :battery-level="batteryLevel"
+          :power-connected="powerConnected"
+          :updated-at="infoUpdatedAt"
+        />
         <slot name="actions" />
       </div>
     </div>
@@ -47,17 +27,37 @@
 </template>
 
 <script setup lang="ts">
-import IconBattery from "@/components/icons/IconBattery.vue";
+import { computed } from "vue";
 import IconArrowToLeft from "@/components/icons/IconArrowToLeft.vue";
-import IconPlug from "@/components/icons/IconPlug.vue";
+import DeviceStatusLine from "@/components/devices/DeviceStatusLine.vue";
+import type { DeviceStatus } from "@/stores/devicesStore";
 import { route } from "@/constants/routes";
 
-defineProps<{
+const props = defineProps<{
   name: string;
   deviceId: string;
   isConnected: boolean;
   statusUnknown?: boolean;
+  lastSeen?: number | null;
   batteryLevel?: number | null;
+  batteryUpdatedAt?: number | null;
   powerConnected?: boolean | null;
 }>();
+
+const deviceStatus = computed<DeviceStatus>(() =>
+  props.statusUnknown
+    ? "unknown"
+    : props.isConnected
+      ? "online"
+      : "offline"
+);
+
+const infoUpdatedAt = computed(() => {
+  const times = [
+    deviceStatus.value === "offline" ? (props.lastSeen ?? null) : null,
+    props.powerConnected === false ? (props.batteryUpdatedAt ?? null) : null,
+  ].filter((time): time is number => time !== null);
+
+  return times.length > 0 ? Math.max(...times) : null;
+});
 </script>

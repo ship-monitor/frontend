@@ -2,12 +2,24 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("@/api", () => ({
   getDeviceNotifications: vi.fn(),
+  getUnreadDeviceNotificationsCount: vi.fn(),
+  markDeviceNotificationsRead: vi.fn(),
 }));
 
-import { getDeviceNotifications } from "@/api";
-import { getDeviceNotifications as getNotifications } from "@/data";
+import {
+  getDeviceNotifications,
+  getUnreadDeviceNotificationsCount,
+  markDeviceNotificationsRead,
+} from "@/api";
+import {
+  getDeviceNotifications as getNotifications,
+  getUnreadNotificationsCount,
+  markNotificationsRead,
+} from "@/data";
 
 const mockedOp = vi.mocked(getDeviceNotifications);
+const mockedCountOp = vi.mocked(getUnreadDeviceNotificationsCount);
+const mockedReadOp = vi.mocked(markDeviceNotificationsRead);
 
 const response = (status: number, data: unknown) => ({
   status,
@@ -162,5 +174,81 @@ describe("device notifications", () => {
     );
     const severity = await getNotifications("d1");
     expect(severity.isErr).toBe(true);
+  });
+});
+
+describe("unread notifications", () => {
+  beforeEach(() => {
+    mockedCountOp.mockReset();
+    mockedReadOp.mockReset();
+  });
+
+  it("reads the unread count", async () => {
+    mockedCountOp.mockResolvedValue(response(200, { unreadCount: 3 }) as never);
+
+    const result = await getUnreadNotificationsCount();
+
+    expect(result.isOk).toBe(true);
+    result.map((count) => expect(count).toBe(3));
+  });
+
+  it("rejects a malformed unread count", async () => {
+    mockedCountOp.mockResolvedValue(
+      response(200, { unreadCount: "many" }) as never
+    );
+
+    const malformed = await getUnreadNotificationsCount();
+    expect(malformed.isErr).toBe(true);
+
+    mockedCountOp.mockResolvedValue(response(200, {}) as never);
+    const missing = await getUnreadNotificationsCount();
+    expect(missing.isErr).toBe(true);
+  });
+
+  it("reports unread count failures", async () => {
+    mockedCountOp.mockResolvedValue(
+      response(401, { detail: "token expired" }) as never
+    );
+    const denied = await getUnreadNotificationsCount();
+    expect(denied.isErr).toBe(true);
+    denied.inspectErr((err) => expect(err).toBe("token expired"));
+
+    mockedCountOp.mockRejectedValue(new Error("network down") as never);
+    const offline = await getUnreadNotificationsCount();
+    expect(offline.isErr).toBe(true);
+    offline.inspectErr((err) =>
+      expect(err).toBe("Не удалось связаться с сервером")
+    );
+  });
+
+  it("marks the given notifications read", async () => {
+    mockedReadOp.mockResolvedValue(response(200, undefined) as never);
+
+    const result = await markNotificationsRead(["n1", "n2"]);
+
+    expect(mockedReadOp).toHaveBeenCalledWith({ ids: ["n1", "n2"] });
+    expect(result.isOk).toBe(true);
+  });
+
+  it("keeps the problem detail when marking fails", async () => {
+    mockedReadOp.mockResolvedValue(
+      response(404, { detail: "device not found" }) as never
+    );
+
+    const result = await markNotificationsRead(["n1"]);
+
+    expect(result.isErr).toBe(true);
+    result.inspectErr((err) => expect(err).toBe("device not found"));
+  });
+
+  it("converts transport failures while marking", async () => {
+    mockedReadOp.mockRejectedValue(new Error("network down") as never);
+
+    const result = await markNotificationsRead(["n1"]);
+
+    expect(result.isErr).toBe(true);
+    result.inspectErr((err) =>
+      expect(err).toBe("Не удалось связаться с сервером")
+    );
   });
 });

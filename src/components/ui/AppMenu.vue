@@ -6,14 +6,16 @@
     <button
       ref="trigger"
       type="button"
-      class="inline-flex items-center justify-center size-11 rounded-full text-ink-500 hover:text-ink-800 hover:bg-ink-100 transition-colors active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 cursor-pointer"
+      class="inline-flex items-center justify-center size-11 rounded-full text-ink-500 hover:text-ink-800 hover:bg-ink-100 transition-colors active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
       :aria-expanded="open"
       aria-haspopup="menu"
       aria-label="Действия"
       @click="toggle"
     >
       <svg
-        class="size-5"
+        :class="
+          outlined ? 'size-6 rounded-full border border-current p-1' : 'size-5'
+        "
         viewBox="0 0 24 24"
         fill="currentColor"
         aria-hidden="true"
@@ -47,12 +49,18 @@
           :key="item.key"
           type="button"
           role="menuitem"
-          class="block w-full text-left px-5 py-3 text-base font-medium transition-colors active:translate-y-px cursor-pointer"
+          class="block w-full text-left px-5 py-3 text-base font-medium transition-colors active:translate-y-px"
           :class="
-            item.danger
-              ? 'text-red-600 hover:bg-red-50'
-              : 'text-ink-700 hover:bg-ink-50'
+            item.disabled
+              ? item.danger
+                ? 'text-red-300 cursor-not-allowed'
+                : 'text-ink-300 cursor-not-allowed'
+              : item.danger
+                ? 'text-red-600 hover:bg-red-50'
+                : 'text-ink-700 hover:bg-ink-50'
           "
+          :disabled="item.disabled"
+          :title="item.hint"
           @click="choose(item)"
         >
           {{ item.label }}
@@ -69,11 +77,17 @@ export type AppMenuItem = {
   key: string;
   label: string;
   danger?: boolean;
+  disabled?: boolean;
+  hint?: string;
 };
 
-defineProps<{
-  items: AppMenuItem[];
-}>();
+withDefaults(
+  defineProps<{
+    items: AppMenuItem[];
+    outlined?: boolean;
+  }>(),
+  { outlined: false }
+);
 
 const emit = defineEmits<{ select: [key: string] }>();
 

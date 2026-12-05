@@ -36,26 +36,29 @@
       <p class="text-sm text-red-600 mb-4">
         {{ loadError }}
       </p>
-      <AppButton @click="refresh">
+      <AppButton @click="load">
         Повторить
       </AppButton>
     </div>
 
     <div
       v-else-if="loading"
-      class="app-card overflow-hidden"
+      class="max-w-2xl space-y-3"
       role="status"
       aria-label="Загрузка уведомлений"
     >
       <div
         v-for="i in 5"
         :key="i"
-        class="flex items-start gap-3 px-4 py-3"
+        class="rounded-2xl border border-ink-200 bg-white p-3"
       >
-        <div class="skeleton mt-[0.4375rem] size-2.5 shrink-0 rounded-full" />
-        <div class="min-w-0 flex-1">
-          <div class="skeleton mb-3 h-4 w-44 max-w-full" />
-          <div class="skeleton h-3 w-28" />
+        <div class="flex items-center gap-4">
+          <div class="skeleton size-10 shrink-0" />
+          <div class="min-w-0 flex-1">
+            <div class="skeleton mb-3 h-4 w-44 max-w-full" />
+            <div class="skeleton h-3 w-28" />
+          </div>
+          <div class="skeleton h-3 w-12" />
         </div>
       </div>
     </div>
@@ -132,7 +135,7 @@
           <AppButton
             variant="secondary"
             :disabled="refreshing"
-            @click="refresh"
+            @click="load"
           >
             {{ refreshing ? "Обновление..." : "Обновить" }}
           </AppButton>
@@ -149,36 +152,48 @@
 
     <div
       v-else
-      class="app-card overflow-hidden"
+      class="flex flex-col items-center space-y-5"
     >
       <p
         v-if="stale"
-        class="flex flex-wrap items-center justify-between gap-2 bg-red-50 px-4 py-3 text-red-700 ring-1 ring-inset ring-red-200"
+        class="flex flex-wrap items-center justify-between gap-2 bg-red-50 px-4 py-3 text-red-700 ring-1 ring-inset ring-red-200 rounded-2xl"
         role="alert"
       >
         Не удалось обновить уведомления
         <button
           type="button"
           class="font-semibold underline touch-target"
-          @click="refresh"
+          @click="load"
         >
           Повторить
         </button>
       </p>
-      <ul class="divide-y divide-ink-100">
-        <NotificationRow
-          v-for="item in visible"
-          :key="item.id"
-          :item="item"
-          :show-device="showDeviceName"
-          @select="openDevice"
-        />
-      </ul>
 
-      <div
-        v-if="searching || canShowMore || loadMoreError"
-        class="border-t border-ink-100 px-4 py-4"
+      <section
+        v-for="group in groups"
+        :key="group.key"
+        :aria-labelledby="`notifications-${group.key}`"
+        class="max-w-200 w-full"
       >
+        <h2
+          :id="`notifications-${group.key}`"
+          class="text-ink-500"
+        >
+          {{ group.label }}
+        </h2>
+        <ul class="mt-2 space-y-3">
+          <NotificationRow
+            v-for="item in group.items"
+            :key="item.id"
+            :item="item"
+            menu
+            :show-device="showDeviceName"
+            @select="openDevice"
+          />
+        </ul>
+      </section>
+
+      <div v-if="searching || canShowMore || loadMoreError">
         <p
           v-if="searching"
           class="flex items-center justify-center gap-2 text-sm text-ink-500"
@@ -193,7 +208,7 @@
             variant="secondary"
             class="w-full"
             :disabled="loadingMore"
-            @click="showMore"
+            @click="onShowMore"
           >
             {{ loadingMore ? "Загрузка..." : "Показать ещё" }}
           </AppButton>
@@ -221,10 +236,16 @@ import AppSelect from "@/components/ui/AppSelect.vue";
 import AppSpinner from "@/components/ui/AppSpinner.vue";
 import { useNotificationsPage } from "@/composables/useNotificationsPage";
 import { ROUTES, route } from "@/constants/routes";
-import { SEVERITY_FILTERS, type NotificationItem } from "@/utils/notifications";
+import { useNotificationsStore } from "@/stores/notificationsStore";
+import {
+  groupNotificationsByDay,
+  SEVERITY_FILTERS,
+  type NotificationItem,
+} from "@/utils/notifications";
 
 const router = useRouter();
 const routeParams = useRoute();
+const notificationsStore = useNotificationsStore();
 
 const {
   feed,
@@ -261,8 +282,29 @@ const stale = computed(
   () => loadError.value !== "" && notifications.value.length > 0
 );
 
+const groups = computed(() => groupNotificationsByDay(visible.value));
+
+function markVisibleRead() {
+  const ids = visible.value
+    .filter((item) => !item.isRead && !notificationsStore.isRead(item.id))
+    .map((item) => item.id);
+  void notificationsStore.markRead(ids);
+}
+
+async function load() {
+  await refresh();
+  if (loadError.value) return;
+  markVisibleRead();
+  void notificationsStore.loadUnreadCount();
+}
+
+async function onShowMore() {
+  await showMore();
+  markVisibleRead();
+}
+
 onMounted(() => {
-  void refresh();
+  void load();
 });
 
 function openDevice(item: NotificationItem) {

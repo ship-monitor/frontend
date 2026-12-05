@@ -1,15 +1,17 @@
 <script setup lang="ts">
-import { type Component } from "vue";
+import { type Component, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import { useAuthStore } from "@/stores/authStore";
+import { useNotificationsStore } from "@/stores/notificationsStore";
 import { ROUTES } from "@/constants/routes";
 import { LANDING_URL } from "@/constants/contacts";
 import IconLogout from "@/components/icons/IconLogout.vue";
 import IconPulse from "@/components/icons/IconPulse.vue";
 import IconPerson from "@/components/icons/IconPerson.vue";
-import NotificationsMenu from "@/components/notifications/NotificationsMenu.vue";
+import NotificationsLink from "@/components/notifications/NotificationsLink.vue";
 
 const authStore = useAuthStore();
+const notificationsStore = useNotificationsStore();
 const router = useRouter();
 
 type NavigationItem = { label: string; link: string; icon: Component };
@@ -18,8 +20,13 @@ const NAVIGATION_ITEMS: NavigationItem[] = [
   { label: "Профиль", link: ROUTES.PROFILE, icon: IconPerson },
 ];
 
+onMounted(() => {
+  void notificationsStore.loadUnreadCount();
+});
+
 const logoutHandler = async () => {
   await authStore.logout();
+  notificationsStore.reset();
   void router.push({ path: ROUTES.LOGIN });
 };
 </script>
@@ -98,7 +105,7 @@ const logoutHandler = async () => {
 
       <!-- Низ: выход и поддержка -->
       <div class="p-4 border-t border-ink-800 space-y-3">
-        <notifications-menu variant="popover" />
+        <notifications-link variant="sidebar" />
         <button
           class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-ink-300 hover:text-red-400 hover:bg-ink-800 transition-colors touch-target"
           @click="logoutHandler"
@@ -150,9 +157,9 @@ const logoutHandler = async () => {
             />
             <span class="text-xs font-medium">{{ item.label }}</span>
           </router-link>
-          <notifications-menu
+          <notifications-link
             v-if="index === 0"
-            variant="modal"
+            variant="bar"
           />
         </template>
         <button

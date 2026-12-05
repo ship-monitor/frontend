@@ -9,40 +9,19 @@
       <RouterLink
         :to="route.deviceDetails(device.id)"
         class="min-w-0 flex-1 px-4 py-4 sm:px-5 sm:pt-5 active:scale-[0.98]"
-        :aria-label="`Устройство ${device.name}: ${statusLabel}`"
+        :aria-label="linkLabel()"
       >
-        <div class="flex justify-between items-start">
-          <div class="min-w-0 flex-1 mr-2">
-            <h3 class="font-semibold text-ink-900 text-sm sm:text-base truncate">
-              {{ device.name }}
-            </h3>
-          </div>
-          <span
-            v-if="device.status === 'offline' || device.status === 'error'"
-            class="inline-flex items-center gap-1.5 text-xs text-ink-500"
-            role="status"
-          >
-            <span :class="['w-1.5 h-1.5 rounded-full', dotClass]" />
-            {{ statusLabel }}
-          </span>
-        </div>
+        <h3 class="font-semibold text-ink-900 text-sm sm:text-base truncate">
+          {{ device.name }}
+        </h3>
 
-        <div
-          v-if="device.powerConnected === false"
-          class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-500 pb-2"
-        >
-          <span class="inline-flex items-center gap-1 text-amber-600">
-            <icon-plug class="size-3.5" />
-            От батареи
-          </span>
-          <span
-            v-if="device.batteryLevel !== null"
-            class="inline-flex items-center gap-1"
-          >
-            <icon-battery class="size-3.5" />
-            {{ Math.round(device.batteryLevel ?? 0) }}%
-          </span>
-        </div>
+        <DeviceStatusLine
+          class="mt-1.5 pb-2"
+          :status="device.status"
+          :battery-level="device.batteryLevel"
+          :power-connected="device.powerConnected"
+          :updated-at="infoUpdatedAt"
+        />
       </RouterLink>
 
       <button
@@ -121,10 +100,10 @@ import { computed, ref } from "vue";
 import type { DeviceSummary } from "@/stores/devicesStore";
 import type { SensorWithTemperature } from "@/data";
 import { route } from "@/constants/routes";
-import IconBattery from "@/components/icons/IconBattery.vue";
-import IconPlug from "@/components/icons/IconPlug.vue";
+import DeviceStatusLine from "@/components/devices/DeviceStatusLine.vue";
 import SensorTiles from "@/components/devices/SensorTiles.vue";
 import AppButton from "@/components/ui/AppButton.vue";
+import { formatInfoTime } from "@/utils/datetime";
 
 const props = defineProps<{
   device: DeviceSummary;
@@ -144,6 +123,12 @@ const sensorsToggleVisible = computed(
   () => props.sensorsLoading || (props.sensors?.length ?? 0) > 0
 );
 
+const down = computed(
+  () => props.device.status === "offline" || props.device.status === "error"
+);
+
+const onBattery = computed(() => props.device.powerConnected === false);
+
 const statusLabel = computed(() => {
   switch (props.device.status) {
     case "online":
@@ -157,15 +142,25 @@ const statusLabel = computed(() => {
   }
 });
 
-const dotClass = computed(() => {
-  switch (props.device.status) {
-    case "online":
-      return "bg-brand-500";
-    case "offline":
-    case "error":
-      return "bg-red-400";
-    default:
-      return "bg-ink-400";
-  }
+const infoUpdatedAt = computed(() => {
+  const times = [
+    down.value ? props.device.lastSeen : null,
+    onBattery.value ? props.device.batteryUpdatedAt : null,
+  ].filter((time): time is number => time !== null);
+
+  return times.length > 0 ? Math.max(...times) : null;
 });
+
+function linkLabel(): string {
+  const parts = [`Устройство ${props.device.name}`, statusLabel.value];
+
+  if (onBattery.value && props.device.batteryLevel !== null) {
+    parts.push(`батарея ${Math.round(props.device.batteryLevel)}%`);
+  }
+  if (infoUpdatedAt.value !== null) {
+    parts.push(`информация от ${formatInfoTime(infoUpdatedAt.value)}`);
+  }
+
+  return parts.join(", ");
+}
 </script>

@@ -12,11 +12,18 @@ export type NotificationItem = {
   severity: NotificationSeverity;
   occurredAt: number;
   value: string | null;
+  isRead: boolean;
 };
 
 export type NotificationFilters = {
   severity: NotificationSeverityFilter;
   deviceId: string;
+};
+
+export type NotificationDay = {
+  key: string;
+  label: string;
+  items: NotificationItem[];
 };
 
 const TITLES: Record<string, string> = {
@@ -42,11 +49,13 @@ const SEVERITY_NAME: Record<NotificationSeverity, string> = {
   info: "Информация",
 };
 
-export const SEVERITY_DOT_CLASS: Record<NotificationSeverity, string> = {
-  critical: "bg-red-500",
-  warning: "bg-amber-500",
-  info: "bg-brand-500",
+export const SEVERITY_RING_CLASS: Record<NotificationSeverity, string> = {
+  critical: "border-red-500 text-red-600",
+  warning: "border-amber-500 text-amber-600",
+  info: "border-brand-500 text-brand-600",
 };
+
+export const READ_RING_CLASS = "border-ink-200 text-ink-400";
 
 export const SEVERITY_VALUE_CLASS: Record<NotificationSeverity, string> = {
   critical: "text-red-600",
@@ -97,6 +106,7 @@ export const notificationItem = (
       Number.isFinite(temperature)
         ? `${temperature.toFixed(1)}°C`
         : null,
+    isRead: item.isRead,
   };
 };
 
@@ -118,22 +128,58 @@ export const notificationPlace = (
   item: NotificationItem,
   showDevice: boolean
 ): string =>
-  [item.sensorName, showDevice ? item.deviceName : ""]
+  [showDevice ? item.deviceName : "", item.sensorName]
     .filter(Boolean)
     .join(" · ");
 
-export const formatNotificationTime = (timestamp: number): string => {
-  const date = new Date(timestamp);
-  const time: Intl.DateTimeFormatOptions = {
+export const formatNotificationTime = (timestamp: number): string =>
+  new Date(timestamp).toLocaleTimeString("ru", {
     hour: "2-digit",
     minute: "2-digit",
-  };
-  if (date.toDateString() === new Date().toDateString()) {
-    return date.toLocaleTimeString("ru", time);
-  }
-  return date.toLocaleString("ru", {
-    day: "numeric",
-    month: "short",
-    ...time,
   });
+
+const pad = (value: number): string => String(value).padStart(2, "0");
+
+const dayKey = (timestamp: number): string => {
+  const date = new Date(timestamp);
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+};
+
+export const notificationDayLabel = (
+  timestamp: number,
+  now: number = Date.now()
+): string => {
+  const date = new Date(timestamp);
+  const key = dayKey(timestamp);
+
+  if (key === dayKey(now)) return "сегодня";
+
+  const yesterday = new Date(now);
+  yesterday.setDate(yesterday.getDate() - 1);
+  if (key === dayKey(yesterday.getTime())) return "вчера";
+
+  return `${pad(date.getDate())}.${pad(date.getMonth() + 1)}.${date.getFullYear()}`;
+};
+
+export const groupNotificationsByDay = (
+  items: NotificationItem[],
+  now: number = Date.now()
+): NotificationDay[] => {
+  const groups: NotificationDay[] = [];
+
+  for (const item of items) {
+    const key = dayKey(item.occurredAt);
+    const existing = groups.find((group) => group.key === key);
+    if (existing) {
+      existing.items.push(item);
+    } else {
+      groups.push({
+        key,
+        label: notificationDayLabel(item.occurredAt, now),
+        items: [item],
+      });
+    }
+  }
+
+  return groups;
 };

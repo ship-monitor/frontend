@@ -631,6 +631,8 @@ const HEALTH_TIMEOUT_MS = 5000;export const checkServerHealth = async (): Promis
 export { login, register, logout, refreshSession } from "./auth";
 export {
   getDeviceNotifications,
+  getUnreadNotificationsCount,
+  markNotificationsRead,
   type DeviceNotification,
   type NotificationPage,
   type NotificationSeverity,

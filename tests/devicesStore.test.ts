@@ -90,6 +90,47 @@ describe("devicesStore", () => {
     });
   });
 
+  it("keeps the time of the last contact and the battery reading", async () => {
+    const seen = Date.now() - 60_000;
+    const measured = Date.now() - 30_000;
+    mockedDevices.mockResolvedValue(
+      Result.ok([{ id: "d4", name: "Cold room" }])
+    );
+    mockedStatus.mockResolvedValue(Result.ok({ online: false, lastSeen: seen }));
+    mockedMetrics.mockResolvedValue(
+      Result.ok<MetricsSummary, string>({
+        batteryLevel: 25,
+        batteryUpdatedAt: measured,
+        powerConnected: false,
+        powerUpdatedAt: measured,
+      })
+    );
+
+    const store = useDevicesStore();
+    await store.load();
+
+    expect(store.devices[0]).toMatchObject({
+      status: "offline",
+      lastSeen: seen,
+      batteryLevel: 25,
+      batteryUpdatedAt: measured,
+    });
+  });
+
+  it("leaves the contact time unknown when the status cannot be read", async () => {
+    mockedDevices.mockResolvedValue(Result.ok([{ id: "d5", name: "Truck" }]));
+    mockedStatus.mockResolvedValue(Result.err("no heartbeat"));
+    mockedMetrics.mockResolvedValue(summary(40));
+
+    const store = useDevicesStore();
+    await store.load();
+
+    expect(store.devices[0]).toMatchObject({
+      status: "unknown",
+      lastSeen: null,
+    });
+  });
+
   it("fetches metrics again when the status becomes unknown", async () => {
     mockedDevices.mockResolvedValue(Result.ok([{ id: "d3", name: "Truck" }]));
     mockedStatus.mockResolvedValue(online(false));

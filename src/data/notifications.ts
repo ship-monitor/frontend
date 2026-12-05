@@ -1,5 +1,9 @@
-import { getDeviceNotifications as getDeviceNotificationsOp } from "@/api";
-import { Result } from "true-myth";
+import {
+  getDeviceNotifications as getDeviceNotificationsOp,
+  getUnreadDeviceNotificationsCount as getUnreadDeviceNotificationsCountOp,
+  markDeviceNotificationsRead as markDeviceNotificationsReadOp,
+} from "@/api";
+import { Result, Unit } from "true-myth";
 import { problemDetails } from "@/utils/problem";
 
 export type NotificationSeverity = "info" | "warning" | "critical";
@@ -137,4 +141,58 @@ export const getDeviceNotifications = async (
     nextCursor,
     hasMore: paginationRecord["hasMore"] === true && nextCursor !== null,
   });
+};
+
+export const getUnreadNotificationsCount = async (): Promise<
+  Result<number, string>
+> => {
+  let response;
+  try {
+    response = await getUnreadDeviceNotificationsCountOp();
+  } catch {
+    return Result.err("Не удалось связаться с сервером");
+  }
+
+  if (response.status !== 200) {
+    return Result.err(
+      problemDetails(
+        errorData(response),
+        "Не удалось загрузить непрочитанные уведомления"
+      )
+    );
+  }
+
+  const payload: unknown = response.data;
+  const count =
+    payload && typeof payload === "object"
+      ? (payload as Record<string, unknown>)["unreadCount"]
+      : undefined;
+
+  if (typeof count !== "number" || !Number.isFinite(count) || count < 0) {
+    return Result.err('unexpected response shape: missing "unreadCount"');
+  }
+
+  return Result.ok(count);
+};
+
+export const markNotificationsRead = async (
+  ids: string[]
+): Promise<Result<Unit, string>> => {
+  let response;
+  try {
+    response = await markDeviceNotificationsReadOp({ ids });
+  } catch {
+    return Result.err("Не удалось связаться с сервером");
+  }
+
+  if (response.status !== 200) {
+    return Result.err(
+      problemDetails(
+        errorData(response),
+        "Не удалось отметить уведомления прочитанными"
+      )
+    );
+  }
+
+  return Result.ok(Unit);
 };

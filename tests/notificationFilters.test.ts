@@ -2,6 +2,9 @@ import { describe, it, expect } from "vitest";
 import type { DeviceNotification } from "@/data";
 import {
   filterNotifications,
+  formatNotificationTime,
+  groupNotificationsByDay,
+  notificationDayLabel,
   notificationItem,
   notificationPlace,
   parseSeverityFilter,
@@ -9,7 +12,14 @@ import {
   type NotificationItem,
 } from "@/utils/notifications";
 
-const AT = Date.parse("2026-11-28T10:00:00Z");
+const NOW = new Date(2026, 10, 28, 12, 0, 0).getTime();
+
+const at = (daysAgo: number, hours: number): number => {
+  const date = new Date(2026, 10, 28);
+  date.setDate(date.getDate() - daysAgo);
+  date.setHours(hours, 30, 0, 0);
+  return date.getTime();
+};
 
 const raw = (
   overrides: Partial<DeviceNotification> = {}
@@ -19,7 +29,7 @@ const raw = (
   sensorId: "s1",
   type: "temperature-high",
   severity: "critical",
-  occurredAt: AT,
+  occurredAt: at(0, 10),
   isRead: false,
   data: { temperature: -16.04 },
   ...overrides,
@@ -33,8 +43,9 @@ const item = (overrides: Partial<NotificationItem>): NotificationItem => ({
   sensorName: "coldstat-sensor-1",
   title: "Температура выше нормы",
   severity: "critical",
-  occurredAt: AT,
+  occurredAt: at(0, 10),
   value: "-16.0°C",
+  isRead: false,
   ...overrides,
 });
 
@@ -43,6 +54,12 @@ describe("notificationItem", () => {
     expect(notificationItem(raw(), "Сектор 1", "Морозилка")).toEqual(
       item({ sensorName: "Морозилка" })
     );
+  });
+
+  it("keeps the read flag", () => {
+    expect(
+      notificationItem(raw({ isRead: true }), "Сектор 1", null).isRead
+    ).toBe(true);
   });
 
   it("keeps unknown types as titles and drops values of device events", () => {
@@ -141,16 +158,84 @@ describe("filterNotifications", () => {
 });
 
 describe("notificationPlace", () => {
-  it("joins sensor and device names", () => {
+  it("puts the hub before the sensor", () => {
     expect(notificationPlace(item({}), true)).toBe(
-      "coldstat-sensor-1 · Сектор 1"
+      "Сектор 1 · coldstat-sensor-1"
     );
   });
 
-  it("can skip the device and copes with a missing sensor", () => {
+  it("can skip the hub and copes with a missing sensor", () => {
     expect(notificationPlace(item({}), false)).toBe("coldstat-sensor-1");
     expect(notificationPlace(item({ sensorName: null }), true)).toBe(
       "Сектор 1"
     );
+  });
+});
+
+describe("formatNotificationTime", () => {
+  it("shows only the clock time of a notification", () => {
+    expect(formatNotificationTime(at(0, 9))).toBe("09:30");
+    expect(formatNotificationTime(at(40, 23))).toBe("23:30");
+  });
+});
+
+describe("notificationDayLabel", () => {
+  it("names today, yesterday and older days", () => {
+    expect(notificationDayLabel(at(0, 9), NOW)).toBe("сегодня");
+    expect(notificationDayLabel(at(1, 9), NOW)).toBe("вчера");
+    expect(notificationDayLabel(at(3, 9), NOW)).toBe("25.11.2026");
+  });
+
+  it("crosses the month boundary", () => {
+    const march = new Date(2026, 2, 1, 9, 0, 0).getTime();
+    const february = new Date(2026, 1, 28, 18, 0, 0).getTime();
+    const january = new Date(2026, 0, 31, 18, 0, 0).getTime();
+
+    expect(notificationDayLabel(february, march)).toBe("вчера");
+    expect(notificationDayLabel(january, march)).toBe("31.01.2026");
+  });
+});
+
+describe("groupNotificationsByDay", () => {
+  it("groups notifications by their day keeping the newest first", () => {
+    const items = [
+      item({ id: "1", occurredAt: at(0, 12) }),
+      item({ id: "2", occurredAt: at(0, 9) }),
+      item({ id: "3", occurredAt: at(1, 18) }),
+      item({ id: "4", occurredAt: at(5, 8) }),
+    ];
+
+    expect(
+      groupNotificationsByDay(items, NOW).map((group) => [
+        group.label,
+        group.items.map((entry) => entry.id),
+      ])
+    ).toEqual([
+      ["сегодня", ["1", "2"]],
+      ["вчера", ["3"]],
+      ["23.11.2026", ["4"]],
+    ]);
+  });
+
+  it("merges the same day even when its notifications are not adjacent", () => {
+    const items = [
+      item({ id: "1", occurredAt: at(0, 12) }),
+      item({ id: "2", occurredAt: at(2, 12) }),
+      item({ id: "3", occurredAt: at(0, 9) }),
+    ];
+
+    expect(
+      groupNotificationsByDay(items, NOW).map((group) => [
+        group.key,
+        group.items.map((entry) => entry.id),
+      ])
+    ).toEqual([
+      ["2026-11-28", ["1", "3"]],
+      ["2026-11-26", ["2"]],
+    ]);
+  });
+
+  it("returns no groups without notifications", () => {
+    expect(groupNotificationsByDay([], NOW)).toEqual([]);
   });
 });

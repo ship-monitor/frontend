@@ -28,6 +28,7 @@ export function useDeviceDetails(deviceId: ComputedRef<string>) {
   const deviceName = ref("");
   const deviceFirmware = ref<Firmware | null>(null);
   const deviceIsConnected = ref(false);
+  const lastSeen = ref<number | null>(null);
   const statusUnknown = ref(true);
   const metrics = ref<MetricsSummary>({ ...emptyMetricsSummary });
   const sensors = ref<SensorWithTemperature[]>([]);
@@ -76,6 +77,7 @@ export function useDeviceDetails(deviceId: ComputedRef<string>) {
       .map((status) => {
         statusUnknown.value = false;
         deviceIsConnected.value = status.online;
+        lastSeen.value = status.lastSeen;
       })
       .inspectErr(() => {
         statusUnknown.value = true;
@@ -156,6 +158,7 @@ export function useDeviceDetails(deviceId: ComputedRef<string>) {
     saveError.value = "";
     statusUnknown.value = true;
     deviceIsConnected.value = false;
+    lastSeen.value = null;
     deviceName.value = "";
     deviceFirmware.value = null;
     sensors.value = [];
@@ -187,6 +190,7 @@ export function useDeviceDetails(deviceId: ComputedRef<string>) {
     deviceName,
     deviceFirmware,
     deviceIsConnected,
+    lastSeen,
     statusUnknown,
     metrics,
     sensors,

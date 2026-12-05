@@ -241,6 +241,8 @@ export function getDeviceOnlineStatus(deviceId: string, opts?: Oazapfts.RequestO
             lastSeen: string;
         };
     } | {
+        status: 204;
+    } | {
         status: number;
         data: Problem;
     }>(`/api/v2/devices/${encodeURIComponent(deviceId)}/online`, {
@@ -306,6 +308,8 @@ export function getDeviceMetricsByName(deviceId: string, metric: string, { $from
         status: 200;
         data: Metrics;
     } | {
+        status: 204;
+    } | {
         status: number;
         data: Problem;
     }>(`/api/v2/devices/${encodeURIComponent(deviceId)}/metrics/${encodeURIComponent(metric)}${QS.query(QS.explode({
@@ -325,6 +329,8 @@ export function getSensorMetricsByName(deviceId: string, sensorId: string, metri
         status: 200;
         data: Metrics;
     } | {
+        status: 204;
+    } | {
         status: number;
         data: Problem;
     }>(`/api/v2/devices/${encodeURIComponent(deviceId)}/sensors/${encodeURIComponent(sensorId)}/metrics/${encodeURIComponent(metric)}${QS.query(QS.explode({
@@ -334,4 +340,32 @@ export function getSensorMetricsByName(deviceId: string, sensorId: string, metri
     }))}`, {
         ...opts
     });
+}
+export function getUnreadDeviceNotificationsCount(opts?: Oazapfts.RequestOpts) {
+    return oazapfts.fetchJson<{
+        status: 200;
+        data: {
+            unreadCount: number;
+        };
+    } | {
+        status: number;
+        data: Problem;
+    }>("/api/v2/device-notifications/unread-count", {
+        ...opts,
+        method: "POST"
+    });
+}
+export function markDeviceNotificationsRead(body: {
+    ids: string[];
+}, opts?: Oazapfts.RequestOpts) {
+    return oazapfts.fetchJson<{
+        status: 200;
+    } | {
+        status: number;
+        data: Problem;
+    }>("/api/v2/device-notifications/read", oazapfts.json({
+        ...opts,
+        method: "POST",
+        body
+    }));
 }
