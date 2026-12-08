@@ -96,7 +96,7 @@ const battery = await call(
 if (battery.status !== 200 || !Array.isArray(battery.data?.values)) {
   fail(`battery-level: expected 200 with values[], got ${battery.status}`);
 }
-const lastBattery = battery.data.values.at(-1);
+const lastBattery = battery.data.values.at(0);
 ok(
   lastBattery
     ? `battery-level: ${lastBattery.value} @ ${lastBattery.timestamp} (points: ${battery.data.values.length})`
@@ -125,7 +125,7 @@ if (temperature.status !== 200 || !Array.isArray(temperature.data?.values)) {
     `sensor temperature: expected 200 with values[], got ${temperature.status} ${JSON.stringify(temperature.data)}`,
   );
 }
-const lastTemperature = temperature.data.values.at(-1);
+const lastTemperature = temperature.data.values.at(0);
 if (!lastTemperature) {
   fail("sensor temperature: no points in the last hour — declaration sync broken?");
 }

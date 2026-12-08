@@ -148,4 +148,21 @@ describe("devicesStore", () => {
     expect(mockedMetrics).toHaveBeenCalledTimes(2);
     expect(store.devices[0]).toMatchObject({ batteryLevel: 35 });
   });
+
+  it("treats a missing heartbeat record as offline", async () => {
+    mockedDevices.mockResolvedValue(Result.ok([{ id: "d6", name: "Old hub" }]));
+    mockedStatus.mockResolvedValue(
+      Result.ok({ online: false, lastSeen: null })
+    );
+    mockedMetrics.mockResolvedValue(summary(15));
+
+    const store = useDevicesStore();
+    await store.load();
+
+    expect(store.devices[0]).toMatchObject({
+      status: "offline",
+      lastSeen: null,
+      batteryLevel: 15,
+    });
+  });
 });

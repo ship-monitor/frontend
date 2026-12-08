@@ -30,7 +30,7 @@ export type Device = {
 
 export type DeviceOnlineStatus = {
   online: boolean;
-  lastSeen: number;
+  lastSeen: number | null;
 };
 
 export type Sensor = {
@@ -212,6 +212,10 @@ export const getDeviceOnlineStatus = async (
     return Result.err("Не удалось связаться с сервером");
   }
 
+  if (response.status === 204) {
+    return Result.ok({ online: false, lastSeen: null });
+  }
+
   if (response.status !== 200) {
     return Result.err(
       problemDetails(
@@ -334,10 +338,8 @@ export const emptyMetricsSummary: MetricsSummary = {
   powerUpdatedAt: null,
 };
 
-const METRICS_LOOKBACK_MS = 24 * 60 * 60 * 1000;
-const METRICS_RECENT_WINDOW_MS = 5 * 60 * 1000;
-const METRICS_WIDE_WINDOW_MS = 8 * 60 * 60 * 1000;
 const METRICS_PAGE_LIMIT = 1000;
+const METRICS_LATEST_LIMIT = 10;
 const METRICS_ERROR = "Не удалось загрузить метрики";
 
 const parseMetricValues = (
@@ -368,14 +370,14 @@ const parseMetricValues = (
     result.push({ name, value, timestamp: parsed });
   }
 
-  return result;
+  return result.sort((a, b) => a.timestamp - b.timestamp);
 };
 
 type MetricValues = Array<{ name: string; value: number; timestamp: number }>;
 
 type MetricPoint = MetricValues[number];
 
-type MetricQuery = { $from: string; to: string; limit: number };
+type MetricQuery = { $from?: string; limit: number };
 
 type MetricRun = (query: MetricQuery) => Promise<{ status: number; data?: unknown }>;
 
@@ -390,10 +392,12 @@ type LatestRead =
 const lastPoint = (points: MetricValues): MetricPoint | undefined =>
   points[points.length - 1];
 
-const metricQuery = (from: number, to: number): MetricQuery => ({
-  $from: new Date(from).toISOString(),
-  to: new Date(to).toISOString(),
-  limit: METRICS_PAGE_LIMIT,
+const metricQuery = (
+  from: number | undefined,
+  limit: number = METRICS_PAGE_LIMIT
+): MetricQuery => ({
+  ...(from !== undefined && { $from: new Date(from).toISOString() }),
+  limit,
 });
 
 const readMetricPage = async (
@@ -408,7 +412,7 @@ const readMetricPage = async (
     return { ok: false, message: "Не удалось связаться с сервером" };
   }
 
-  if (response.status !== 200) {
+  if (response.status !== 200 && response.status !== 204) {
     return {
       ok: false,
       message: problemDetails(errorData(response), fallback),
@@ -421,51 +425,24 @@ const readMetricPage = async (
 const readNewest = async (
   run: MetricRun,
   from: number,
-  to: number,
   fallback: string
 ): Promise<MetricRead> => {
-  let start = from;
-  let newest: MetricValues = [];
-
-  for (;;) {
-    const read = await readMetricPage(run, metricQuery(start, to), fallback);
-    if (!read.ok) return read;
-
-    const last = lastPoint(read.points);
-    if (read.points.length > 0) newest = read.points;
-
-    if (
-      read.points.length < METRICS_PAGE_LIMIT ||
-      !last ||
-      last.timestamp < start ||
-      last.timestamp >= to
-    ) {
-      return { ok: true, points: newest };
-    }
-
-    start = last.timestamp + 1;
-  }
+  const read = await readMetricPage(run, metricQuery(from), fallback);
+  return read.ok ? { ok: true, points: read.points } : read;
 };
 
 const readLatest = async (
   run: MetricRun,
   fallback: string
 ): Promise<LatestRead> => {
-  const to = Date.now();
+  const read = await readMetricPage(
+    run,
+    metricQuery(undefined, METRICS_LATEST_LIMIT),
+    fallback
+  );
+  if (!read.ok) return read;
 
-  for (const span of [
-    METRICS_RECENT_WINDOW_MS,
-    METRICS_WIDE_WINDOW_MS,
-    METRICS_LOOKBACK_MS,
-  ]) {
-    const read = await readNewest(run, to - span, to, fallback);
-    if (!read.ok) return read;
-
-    const latest = lastPoint(read.points);
-    if (latest) return { ok: true, latest };
-  }
-
-  return { ok: true, latest: undefined };
+  return { ok: true, latest: lastPoint(read.points) };
 };
 
 const summarizeMetrics = (
@@ -573,7 +550,7 @@ export const getSensorsWithTemperatures = async (
   return Result.ok(sensors);
 };
 
-// Температура — метрика датчика: последнее значение ищем за 24 часа,
+// Температура — метрика датчика: последнее значение берём из всей истории,
 // на графике показываем час до него.
 export const getSensorTemperature = async (
   deviceId: string,
@@ -593,7 +570,6 @@ export const getSensorTemperature = async (
   const historyRead = await readNewest(
     run,
     latest.timestamp - TEMPERATURE_HISTORY_MS,
-    latest.timestamp,
     SENSOR_METRICS_ERROR
   );
   if (!historyRead.ok) return Result.err(historyRead.message);

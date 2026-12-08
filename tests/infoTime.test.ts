@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { formatInfoTime } from "@/utils/datetime";
+import { formatDate, formatInfoTime } from "@/utils/datetime";
 
 const at = (year: number, month: number, day: number, hours: number, minutes: number) =>
   new Date(year, month - 1, day, hours, minutes).getTime();
@@ -25,5 +25,15 @@ describe("formatInfoTime", () => {
     expect(formatInfoTime(at(2026, 3, 5, 8, 7), at(2026, 3, 6, 9, 0))).toBe(
       "08:07 05.03.26"
     );
+  });
+});
+
+describe("formatDate", () => {
+  it("formats the local date as day.month.year", () => {
+    expect(formatDate(at(2026, 12, 8, 21, 0))).toBe("08.12.2026");
+  });
+
+  it("pads single digits", () => {
+    expect(formatDate(at(2026, 3, 5, 8, 7))).toBe("05.03.2026");
   });
 });

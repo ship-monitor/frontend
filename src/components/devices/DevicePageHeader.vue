@@ -24,7 +24,10 @@
     </RouterLink>
     <div class="flex flex-wrap justify-between items-center gap-3">
       <div>
-        <h1 class="text-2xl sm:text-3xl font-bold text-ink-900 tracking-tight">
+        <h1
+          class="text-2xl sm:text-3xl font-bold tracking-tight"
+          :class="down ? 'text-red-600' : 'text-ink-900'"
+        >
           {{ name }}
         </h1>
       </div>
@@ -48,6 +51,7 @@ import DeviceStatusLine from "@/components/devices/DeviceStatusLine.vue";
 import type { DeviceStatus } from "@/stores/devicesStore";
 import { route } from "@/constants/routes";
 import { useBackTo } from "@/composables/useBackTo";
+import { formatDate } from "@/utils/datetime";
 
 const props = defineProps<{
   name: string;
@@ -75,6 +79,18 @@ const infoUpdatedAt = computed(() => {
     deviceStatus.value === "offline" ? (props.lastSeen ?? null) : null,
     props.powerConnected === false ? (props.batteryUpdatedAt ?? null) : null,
   ].filter((time): time is number => time !== null);
+
+  return times.length > 0 ? Math.max(...times) : null;
+});
+
+const down = computed(() => ["offline", "error"].includes(deviceStatus.value));
+
+const updatedAt = computed(() => {
+  if (!down.value) return null;
+
+  const times = [props.lastSeen ?? null, props.batteryUpdatedAt ?? null].filter(
+    (time): time is number => time !== null
+  );
 
   return times.length > 0 ? Math.max(...times) : null;
 });

@@ -5,6 +5,12 @@ const isSameDay = (a: Date, b: Date): boolean =>
   a.getMonth() === b.getMonth() &&
   a.getDate() === b.getDate();
 
+export const formatDate = (timestamp: number): string => {
+  const date = new Date(timestamp);
+
+  return `${pad(date.getDate())}.${pad(date.getMonth() + 1)}.${date.getFullYear()}`;
+};
+
 export const formatInfoTime = (
   timestamp: number,
   now: number = Date.now()

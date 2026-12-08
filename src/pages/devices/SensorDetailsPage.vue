@@ -87,7 +87,7 @@
               v-if="deviceOffline && temperature.updatedAt !== null"
               class="text-sm text-ink-500 mt-1"
             >
-              обновлено {{ new Date(temperature.updatedAt).toLocaleTimeString("ru") }}
+              Обновлено: {{ formatInfoTime(temperature.updatedAt) }}
             </p>
           </div>
           <span
@@ -210,6 +210,7 @@ import SensorNotificationsCard from "@/components/notifications/SensorNotificati
 import { route } from "@/constants/routes";
 import { useBackTo } from "@/composables/useBackTo";
 import { useSensorDetails } from "@/composables/useSensorDetails";
+import { formatInfoTime } from "@/utils/datetime";
 
 const routeParams = useRoute();
 

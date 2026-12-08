@@ -4,14 +4,26 @@ vi.mock("@/api", () => ({
   getDevices: vi.fn(),
   connectDevice: vi.fn(),
   getSensors: vi.fn(),
+  getDeviceOnlineStatus: vi.fn(),
 }));
 
-import { getDevices, connectDevice, getSensors } from "@/api";
-import { getUserDevices, addDevice, getDeviceSensors } from "@/data";
+import {
+  getDevices,
+  connectDevice,
+  getSensors,
+  getDeviceOnlineStatus as getOnlineStatusOp,
+} from "@/api";
+import {
+  getUserDevices,
+  addDevice,
+  getDeviceSensors,
+  getDeviceOnlineStatus,
+} from "@/data";
 
 const mockedGetDevices = vi.mocked(getDevices);
 const mockedConnectDevice = vi.mocked(connectDevice);
 const mockedGetSensors = vi.mocked(getSensors);
+const mockedGetOnlineStatus = vi.mocked(getOnlineStatusOp);
 
 const response = (status: number, data: unknown) => ({
   status,
@@ -24,6 +36,7 @@ describe("data layer on generated client", () => {
     mockedGetDevices.mockReset();
     mockedConnectDevice.mockReset();
     mockedGetSensors.mockReset();
+    mockedGetOnlineStatus.mockReset();
   });
 
   it("returns Ok with devices from the v2 envelope", async () => {
@@ -158,6 +171,48 @@ describe("sensors", () => {
     );
 
     const result = await getDeviceSensors("d1");
+    expect(result.isErr).toBe(true);
+    result.inspectErr((err) => expect(err).toBe("no device"));
+  });
+});
+
+describe("online status", () => {
+  it("getDeviceOnlineStatus maps the v2 envelope", async () => {
+    mockedGetOnlineStatus.mockResolvedValue(
+      response(200, { online: true, lastSeen: "2026-12-08T18:16:44Z" }) as never
+    );
+
+    const result = await getDeviceOnlineStatus("d1");
+    expect(result.isOk).toBe(true);
+    result.map((status) =>
+      expect(status).toEqual({
+        online: true,
+        lastSeen: Date.parse("2026-12-08T18:16:44Z"),
+      })
+    );
+  });
+
+  it("getDeviceOnlineStatus reads a missing heartbeat record as offline", async () => {
+    mockedGetOnlineStatus.mockResolvedValue(response(204, "") as never);
+
+    const result = await getDeviceOnlineStatus("d1");
+    expect(result.isOk).toBe(true);
+    result.map((status) =>
+      expect(status).toEqual({ online: false, lastSeen: null })
+    );
+  });
+
+  it("getDeviceOnlineStatus returns Err on problem response", async () => {
+    mockedGetOnlineStatus.mockResolvedValue(
+      response(404, {
+        type: "error",
+        title: "Not found",
+        status: 404,
+        detail: "no device",
+      }) as never
+    );
+
+    const result = await getDeviceOnlineStatus("d1");
     expect(result.isErr).toBe(true);
     result.inspectErr((err) => expect(err).toBe("no device"));
   });

@@ -73,7 +73,7 @@ const lowBattery = computed(
 );
 
 const statusLabel = computed(() =>
-  props.status === "error" ? "Ошибка связи" : "Не в сети"
+  props.status === "error" ? "Не в сети" : "Не в сети"
 );
 
 function infoTime(): string {

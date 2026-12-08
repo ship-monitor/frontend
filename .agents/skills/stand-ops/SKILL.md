@@ -138,9 +138,16 @@ layer, run lint/type-check/test, restart backend, `npm run e2e:smoke`.
   written by the emulator (fixed in `sensor-em.json`) and survive hub
   restarts; ClickHouse history stays bound to the uuid it was written with,
   so editing the list in the config leaves old rows under old uuids.
-- Metrics endpoint: `limit` is 10–1000, points come oldest-first and `limit`
-  cuts the newest ones. The last element of a wide window is NOT the latest
-  value; `readLatest` in `src/data/index.ts` narrows the window (5 min → 8 h
-  → 24 h) and pages forward.
+- Metrics endpoint: `limit` is 10–1000, points come newest-first and `limit`
+  keeps the newest ones; without `from`/`to` the whole history is searched.
+  The FIRST element is the latest value; `readLatest` in `src/data/index.ts`
+  fetches it with one window-less request (limit 10), so the last value shows
+  no matter how old. Empty range → `204` with no body; same for
+  `/devices/{id}/online` once the heartbeat record is gone (48 h TTL) — both
+  mean "no data", not an error.
+- `from`/`to` bounds work at whole-second precision while `recorded_at` keeps
+  milliseconds: a point reported as `…:37Z` is excluded by `to = …:37` (needs
+  `to ≥ …:38`). Never use the latest point's timestamp as `to` — read history
+  with `from` only.
 - Cloud `.env` is gitignored: Petrov's values (e.g. `CORS_ORIGINS`) never
   arrive via git — maintain the local copy by hand.

@@ -38,8 +38,8 @@ describe("device metrics summary", () => {
           return response(200, {
             name: "battery-level",
             values: [
-              point("battery-level", 87.5, "2026-11-17T10:00:30Z"),
               point("battery-level", 86.0, "2026-11-17T10:00:40Z"),
+              point("battery-level", 87.5, "2026-11-17T10:00:30Z"),
             ],
           }) as never;
         }
@@ -62,9 +62,9 @@ describe("device metrics summary", () => {
     });
   });
 
-  it("passes metric names, time range and limit", async () => {
+  it("passes metric names and asks for the newest points without a time range", async () => {
     mockedDeviceMetrics.mockImplementation(
-      async () => response(200, { values: [] }) as never
+      async () => response(204, "") as never
     );
 
     await getDeviceMetricsSummary("d1");
@@ -74,9 +74,9 @@ describe("device metrics summary", () => {
     );
     for (const call of mockedDeviceMetrics.mock.calls) {
       const range = call[2]!;
-      expect(Number.isNaN(Date.parse(range.$from!))).toBe(false);
-      expect(Number.isNaN(Date.parse(range.to!))).toBe(false);
-      expect(range.limit).toBe(1000);
+      expect(range.$from).toBeUndefined();
+      expect(range.to).toBeUndefined();
+      expect(range.limit).toBe(10);
     }
   });
 
@@ -161,7 +161,7 @@ describe("sensor temperature", () => {
 
   it("returns empty temperature when there are no points", async () => {
     mockedSensorMetrics.mockImplementation(
-      async () => response(200, { values: [] }) as never
+      async () => response(204, "") as never
     );
 
     const result = await getSensorTemperature("d1", "s1");
