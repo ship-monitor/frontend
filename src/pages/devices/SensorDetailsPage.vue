@@ -75,7 +75,56 @@
           </div>
         </div>
       </div>
+<div class="app-card p-6">
+        <h2 class="text-lg font-bold text-ink-900 mb-6">
+          Настройки датчика
+        </h2>
 
+        <div class="space-y-6">
+          <div>
+            <label
+              class="block text-sm font-medium text-ink-700 mb-1.5"
+              for="sensor-name"
+            >
+              Название датчика
+            </label>
+            <AppInput
+              id="sensor-name"
+              v-model="localName"
+              type="text"
+              placeholder="Введите новое название"
+              class="w-full"
+            />
+          </div>
+
+          <div
+            v-if="nameDirty"
+            class="flex justify-end gap-3 pt-4 border-t border-ink-100"
+          >
+            <AppButton
+              variant="secondary"
+              @click="resetName"
+            >
+              Отмена
+            </AppButton>
+            <AppButton
+              variant="primary"
+              :disabled="saving"
+              @click="onSaveName"
+            >
+              {{ saving ? "Сохранение..." : "Сохранить" }}
+            </AppButton>
+          </div>
+
+          <p
+            v-if="saveError"
+            role="alert"
+            class="text-sm text-red-600 text-right"
+          >
+            {{ saveError }}
+          </p>
+        </div>
+      </div>
       <div class="app-card p-6">
         <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
           <div>
@@ -129,56 +178,7 @@
         />
       </div>
 
-      <div class="app-card p-6">
-        <h2 class="text-lg font-bold text-ink-900 mb-6">
-          Настройки датчика
-        </h2>
-
-        <div class="space-y-6">
-          <div>
-            <label
-              class="block text-sm font-medium text-ink-700 mb-1.5"
-              for="sensor-name"
-            >
-              Название датчика
-            </label>
-            <AppInput
-              id="sensor-name"
-              v-model="localName"
-              type="text"
-              placeholder="Введите новое название"
-              class="w-full"
-            />
-          </div>
-
-          <div
-            v-if="nameDirty"
-            class="flex justify-end gap-3 pt-4 border-t border-ink-100"
-          >
-            <AppButton
-              variant="secondary"
-              @click="resetName"
-            >
-              Отмена
-            </AppButton>
-            <AppButton
-              variant="primary"
-              :disabled="saving"
-              @click="onSaveName"
-            >
-              {{ saving ? "Сохранение..." : "Сохранить" }}
-            </AppButton>
-          </div>
-
-          <p
-            v-if="saveError"
-            role="alert"
-            class="text-sm text-red-600 text-right"
-          >
-            {{ saveError }}
-          </p>
-        </div>
-      </div>
+      
 
       <SensorNotificationsCard
         :device-id="deviceId"

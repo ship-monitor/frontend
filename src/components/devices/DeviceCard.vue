@@ -124,7 +124,6 @@ import DeviceStatusLine from "@/components/devices/DeviceStatusLine.vue";
 import SensorTiles from "@/components/devices/SensorTiles.vue";
 import AppButton from "@/components/ui/AppButton.vue";
 import IconChevronRight from "@/components/icons/IconChevronRight.vue";
-import { formatDate } from "@/utils/datetime";
 
 const props = defineProps<{
   device: DeviceSummary;
@@ -155,16 +154,6 @@ const infoUpdatedAt = computed(() => {
     down.value ? props.device.lastSeen : null,
     onBattery.value ? props.device.batteryUpdatedAt : null,
   ].filter((time): time is number => time !== null);
-
-  return times.length > 0 ? Math.max(...times) : null;
-});
-
-const updatedAt = computed(() => {
-  if (!down.value) return null;
-
-  const times = [props.device.lastSeen, props.device.batteryUpdatedAt].filter(
-    (time): time is number => time !== null
-  );
 
   return times.length > 0 ? Math.max(...times) : null;
 });

@@ -73,12 +73,6 @@
         @save="saveSettings"
       />
 
-      <SensorsCard
-        :sensors="sensors"
-        :loading="sensorsLoading"
-        :error="sensorsError"
-      />
-
       <DeviceNotificationsCard
         :device-id="deviceId"
         :sensors="sensors"
@@ -110,7 +104,6 @@ import DevicePageHeader from "@/components/devices/DevicePageHeader.vue";
 import DeviceInfoTab from "@/components/devices/DeviceInfoTab.vue";
 import FirmwareModal from "@/components/devices/FirmwareModal.vue";
 import DisconnectModal from "@/components/devices/DisconnectModal.vue";
-import SensorsCard from "@/components/devices/SensorsCard.vue";
 import DeviceNotificationsCard from "@/components/notifications/DeviceNotificationsCard.vue";
 import AppMenu, { type AppMenuItem } from "@/components/ui/AppMenu.vue";
 import { useDeviceDetails } from "@/composables/useDeviceDetails";
@@ -134,8 +127,6 @@ const {
   statusUnknown,
   metrics,
   sensors,
-  sensorsLoading,
-  sensorsError,
   settings,
   saving,
   saveError,

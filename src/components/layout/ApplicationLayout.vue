@@ -15,10 +15,18 @@ const notificationsStore = useNotificationsStore();
 const router = useRouter();
 
 type NavigationItem = { label: string; link: string; icon: Component };
-const NAVIGATION_ITEMS: NavigationItem[] = [
-  { label: "Мониторинг", link: ROUTES.DASHBOARD, icon: IconPulse },
-  { label: "Профиль", link: ROUTES.PROFILE, icon: IconPerson },
-];
+const MONITORING: NavigationItem = {
+  label: "Мониторинг",
+  link: ROUTES.DASHBOARD,
+  icon: IconPulse,
+};
+const PROFILE: NavigationItem = {
+  label: "Профиль",
+  link: ROUTES.PROFILE,
+  icon: IconPerson,
+};
+const SIDEBAR_ITEMS: NavigationItem[] = [MONITORING];
+const BAR_ITEMS: NavigationItem[] = [MONITORING, PROFILE];
 
 onMounted(() => {
   void notificationsStore.loadUnreadCount();
@@ -47,12 +55,7 @@ const logoutHandler = async () => {
           Coldstat
         </h2>
       </router-link>
-      <router-link
-        :to="ROUTES.CONNECT_DEVICE"
-        class="px-2 py-1.5 bg-brand-600 content-center text-white rounded-lg text-sm font-medium touch-target transition-colors hover:bg-brand-600"
-      >
-        Подключить устройство
-      </router-link>
+      <notifications-link variant="header" />
     </header>
 
     <!-- ====== Боковое меню (десктоп) ====== -->
@@ -77,7 +80,7 @@ const logoutHandler = async () => {
       <!-- Навигация -->
       <nav class="p-4 space-y-1.5 overflow-y-auto">
         <router-link
-          v-for="item in NAVIGATION_ITEMS"
+          v-for="item in SIDEBAR_ITEMS"
           :key="item.link"
           :to="item.link"
           class="flex items-center gap-3 px-4 py-3 rounded-xl text-ink-300 hover:bg-ink-800 hover:text-white transition-all duration-150 touch-target group"
@@ -89,6 +92,7 @@ const logoutHandler = async () => {
           />
           <span class="text-base">{{ item.label }}</span>
         </router-link>
+        <notifications-link variant="sidebar" />
       </nav>
 
       <div class="flex-1" />
@@ -105,7 +109,17 @@ const logoutHandler = async () => {
 
       <!-- Низ: выход и поддержка -->
       <div class="p-4 border-t border-ink-800 space-y-3">
-        <notifications-link variant="sidebar" />
+        <router-link
+          :to="PROFILE.link"
+          class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-ink-300 hover:bg-ink-800 hover:text-white transition-colors touch-target focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
+          active-class="!bg-brand-500/15 !text-brand-300 font-medium"
+        >
+          <component
+            :is="PROFILE.icon"
+            class="size-5"
+          />
+          <span class="text-base font-medium">{{ PROFILE.label }}</span>
+        </router-link>
         <button
           class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-ink-300 hover:text-red-400 hover:bg-ink-800 transition-colors touch-target"
           @click="logoutHandler"
@@ -113,21 +127,6 @@ const logoutHandler = async () => {
           <icon-logout class="size-5" />
           <span class="text-base font-medium">Выйти</span>
         </button>
-        <div class="flex items-center gap-3 px-2 pt-1">
-          <div
-            class="w-9 h-9 rounded-full bg-ink-700 flex items-center justify-center text-sm font-semibold"
-          >
-            А
-          </div>
-          <div class="min-w-0">
-            <p class="text-sm text-white truncate">
-              Поддержка
-            </p>
-            <p class="text-xs text-ink-400 truncate">
-              Шевцов А.
-            </p>
-          </div>
-        </div>
       </div>
     </aside>
 
@@ -142,26 +141,19 @@ const logoutHandler = async () => {
       <nav
         class="lg:hidden bg-white border-t border-ink-200 flex justify-around py-2 sticky bottom-0 z-30 safe-bottom"
       >
-        <template
-          v-for="(item, index) in NAVIGATION_ITEMS"
+        <router-link
+          v-for="item in BAR_ITEMS"
           :key="item.link"
+          :to="item.link"
+          class="flex flex-col items-center gap-0.5 px-1 py-1 text-ink-400 hover:text-brand-600 transition-colors touch-target"
+          active-class="!text-brand-600"
         >
-          <router-link
-            :to="item.link"
-            class="flex flex-col items-center gap-0.5 px-1 py-1 text-ink-400 hover:text-brand-600 transition-colors touch-target"
-            active-class="!text-brand-600"
-          >
-            <component
-              :is="item.icon"
-              class="size-6"
-            />
-            <span class="text-xs font-medium">{{ item.label }}</span>
-          </router-link>
-          <notifications-link
-            v-if="index === 0"
-            variant="bar"
+          <component
+            :is="item.icon"
+            class="size-6"
           />
-        </template>
+          <span class="text-xs font-medium">{{ item.label }}</span>
+        </router-link>
         <button
           class="flex flex-col items-center gap-0.5 px-1 py-1 text-ink-400 hover:text-red-500 transition-colors touch-target"
           @click="logoutHandler"

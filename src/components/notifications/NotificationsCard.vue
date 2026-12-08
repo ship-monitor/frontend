@@ -80,14 +80,35 @@
       Уведомлений нет. Когда датчик выйдет за нормы, здесь появится оповещение.
     </p>
 
-    <NotificationsList
-      v-else
-      class="mt-4"
-      :items="items"
-      heading="h3"
-      :is-interactive="hasSensor"
-      @select="openSensor"
-    />
+    <template v-else>
+      <NotificationsList
+        class="mt-4"
+        :items="items"
+        heading="h3"
+        :is-interactive="hasSensor"
+        @select="openSensor"
+      />
+      <div
+        v-if="canShowMore || loadMoreError"
+        class="mt-5 flex flex-col items-center gap-2"
+      >
+        <AppButton
+          v-if="canShowMore"
+          variant="secondary"
+          :disabled="loadingMore"
+          @click="emit('showMore')"
+        >
+          {{ loadingMore ? "Загрузка..." : "Показать ещё" }}
+        </AppButton>
+        <p
+          v-if="loadMoreError"
+          class="text-center text-red-600"
+          role="alert"
+        >
+          {{ loadMoreError }}
+        </p>
+      </div>
+    </template>
   </section>
 </template>
 
@@ -99,14 +120,20 @@ import NotificationsList from "@/components/notifications/NotificationsList.vue"
 import { route } from "@/constants/routes";
 import type { NotificationItem } from "@/utils/notifications";
 
-defineProps<{
-  items: NotificationItem[];
-  loading: boolean;
-  loadError: string;
-  linkTo: RouteLocationRaw;
-}>();
+withDefaults(
+  defineProps<{
+    items: NotificationItem[];
+    loading: boolean;
+    loadError: string;
+    linkTo: RouteLocationRaw;
+    canShowMore?: boolean;
+    loadingMore?: boolean;
+    loadMoreError?: string;
+  }>(),
+  { canShowMore: false, loadingMore: false, loadMoreError: "" }
+);
 
-const emit = defineEmits<{ reload: [] }>();
+const emit = defineEmits<{ reload: []; showMore: [] }>();
 
 const router = useRouter();
 

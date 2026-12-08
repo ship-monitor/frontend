@@ -1,10 +1,14 @@
 <template>
   <NotificationsCard
-    :items="items"
+    :items="visible"
     :loading="loading"
     :load-error="loadError"
+    :can-show-more="canShowMore"
+    :loading-more="loadingMore"
+    :load-more-error="loadMoreError"
     :link-to="route.notifications({ device: deviceId })"
     @reload="reload"
+    @show-more="showMore"
   />
 </template>
 
@@ -19,7 +23,16 @@ const props = defineProps<{
   sensors: Array<{ id: string; displayName: string }>;
 }>();
 
-const { items, loading, loadError, reload } = useDeviceNotifications(
+const {
+  visible,
+  loading,
+  loadError,
+  loadingMore,
+  loadMoreError,
+  canShowMore,
+  reload,
+  showMore,
+} = useDeviceNotifications(
   computed(() => props.deviceId),
   computed(() => props.sensors)
 );

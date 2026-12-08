@@ -42,24 +42,6 @@
       >
         Фильтр по статусу
       </label>
-      <select
-        id="dashboard-status-filter"
-        v-model="statusFilter"
-        class="app-field sm:w-44 cursor-pointer"
-      >
-        <option value="all">
-          Все статусы
-        </option>
-        <option value="online">
-          В сети
-        </option>
-        <option value="offline">
-          Не в сети
-        </option>
-        <option value="error">
-          Ошибка
-        </option>
-      </select>
     </div>
 
     <!-- Ошибка загрузки -->
@@ -189,6 +171,12 @@
         :sensors-loading="!devicesStore.sensorsLoaded"
         @reload-sensors="devicesStore.loadSensors()"
       />
+      <router-link
+        :to="ROUTES.CONNECT_DEVICE"
+        class="lg:hidden self-center inline-flex items-center px-5 py-2.5 bg-brand-600 text-white rounded-xl hover:bg-brand-700 transition-colors text-sm font-semibold touch-target"
+      >
+        + Подключить устройство
+      </router-link>
     </div>
   </div>
 </template>

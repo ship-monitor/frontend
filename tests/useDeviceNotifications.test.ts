@@ -33,6 +33,25 @@ const firstPage = (
 ): Result<NotificationPage, string> =>
   Result.ok({ items, nextCursor: null, hasMore: false });
 
+const many = (
+  count: number,
+  deviceId: string,
+  prefix = "n"
+): DeviceNotification[] =>
+  Array.from({ length: count }, (_, index) =>
+    raw(`${deviceId}-${prefix}-${index}`, deviceId)
+  );
+
+const page = (
+  items: DeviceNotification[],
+  nextCursor: string | null = null
+): Result<NotificationPage, string> =>
+  firstPage(...items).map((list) => ({
+    ...list,
+    nextCursor,
+    hasMore: nextCursor !== null,
+  }));
+
 const noSensors = computed(
   (): Array<{ id: string; displayName: string }> => []
 );
@@ -132,5 +151,216 @@ describe("useDeviceNotifications", () => {
     expect(mocked).not.toHaveBeenCalled();
     expect(feed.loadError.value).toBe("Некорректный идентификатор устройства");
     expect(feed.loading.value).toBe(false);
+  });
+
+  it("shows five at a time and hides the button when there is nothing more", async () => {
+    mocked.mockResolvedValue(page(many(5, "d1")));
+    const feed = useDeviceNotifications(
+      computed(() => "d1"),
+      noSensors
+    );
+    await feed.reload();
+
+    expect(feed.items.value).toHaveLength(5);
+    expect(feed.visible.value).toHaveLength(5);
+    expect(feed.canShowMore.value).toBe(false);
+  });
+
+  it("reveals the loaded rest five at a time without a request", async () => {
+    mocked.mockResolvedValue(page(many(12, "d1")));
+    const feed = useDeviceNotifications(
+      computed(() => "d1"),
+      noSensors
+    );
+    await feed.reload();
+
+    expect(feed.visible.value).toHaveLength(5);
+    expect(feed.canShowMore.value).toBe(true);
+
+    await feed.showMore();
+    expect(feed.visible.value).toHaveLength(10);
+
+    await feed.showMore();
+    expect(feed.visible.value).toHaveLength(12);
+    expect(feed.canShowMore.value).toBe(false);
+    expect(mocked).toHaveBeenCalledTimes(1);
+  });
+
+  it("fetches the next page by cursor once the loaded ones run out", async () => {
+    mocked
+      .mockResolvedValueOnce(page(many(5, "d1"), "cursor-1"))
+      .mockResolvedValueOnce(page(many(6, "d1", "next")));
+    const feed = useDeviceNotifications(
+      computed(() => "d1"),
+      noSensors
+    );
+    await feed.reload();
+
+    await feed.showMore();
+
+    expect(mocked).toHaveBeenLastCalledWith("d1", "cursor-1");
+    expect(feed.visible.value).toHaveLength(10);
+    expect(feed.loadingMore.value).toBe(false);
+
+    await feed.showMore();
+
+    expect(mocked).toHaveBeenCalledTimes(2);
+    expect(feed.visible.value.map((item) => item.id)).toEqual([
+      ...many(5, "d1").map((item) => item.id),
+      ...many(6, "d1", "next").map((item) => item.id),
+    ]);
+    expect(feed.canShowMore.value).toBe(false);
+  });
+
+  it("keeps offering more while the server has more pages", async () => {
+    mocked
+      .mockResolvedValueOnce(page(many(5, "d1"), "cursor-1"))
+      .mockResolvedValueOnce(page(many(2, "d1", "next"), "cursor-2"))
+      .mockResolvedValueOnce(page(many(1, "d1", "last")));
+    const feed = useDeviceNotifications(
+      computed(() => "d1"),
+      noSensors
+    );
+    await feed.reload();
+
+    await feed.showMore();
+
+    expect(feed.visible.value).toHaveLength(7);
+    expect(feed.hasMore.value).toBe(true);
+    expect(feed.canShowMore.value).toBe(true);
+
+    await feed.showMore();
+
+    expect(mocked).toHaveBeenLastCalledWith("d1", "cursor-2");
+    expect(feed.visible.value.map((item) => item.id)).toEqual([
+      ...many(5, "d1").map((item) => item.id),
+      ...many(2, "d1", "next").map((item) => item.id),
+      "d1-last-0",
+    ]);
+    expect(feed.canShowMore.value).toBe(false);
+    expect(mocked).toHaveBeenCalledTimes(3);
+  });
+
+  it("skips the rows the next page repeats", async () => {
+    const first = many(5, "d1");
+    mocked
+      .mockResolvedValueOnce(page(first, "cursor-1"))
+      .mockResolvedValueOnce(
+        page([...first.slice(4), ...many(3, "d1", "next")])
+      );
+    const feed = useDeviceNotifications(
+      computed(() => "d1"),
+      noSensors
+    );
+    await feed.reload();
+
+    await feed.showMore();
+
+    expect(feed.items.value).toHaveLength(8);
+    expect(feed.visible.value).toHaveLength(8);
+  });
+
+  it("keeps the rows and reports an error when the next page fails", async () => {
+    mocked
+      .mockResolvedValueOnce(page(many(5, "d1"), "cursor-1"))
+      .mockResolvedValueOnce(Result.err("Нет доступа"))
+      .mockResolvedValueOnce(page(many(2, "d1", "next")));
+    const feed = useDeviceNotifications(
+      computed(() => "d1"),
+      noSensors
+    );
+    await feed.reload();
+
+    await feed.showMore();
+
+    expect(feed.loadMoreError.value).toBe("Нет доступа");
+    expect(feed.visible.value).toHaveLength(5);
+    expect(feed.loadingMore.value).toBe(false);
+    expect(feed.canShowMore.value).toBe(true);
+
+    await feed.showMore();
+
+    expect(feed.loadMoreError.value).toBe("");
+    expect(feed.visible.value).toHaveLength(7);
+    expect(mocked).toHaveBeenLastCalledWith("d1", "cursor-1");
+  });
+
+  it("does not request the next page twice at once", async () => {
+    let release: (page: Result<NotificationPage, string>) => void = () => {};
+    mocked
+      .mockResolvedValueOnce(page(many(5, "d1"), "cursor-1"))
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            release = resolve;
+          })
+      );
+    const feed = useDeviceNotifications(
+      computed(() => "d1"),
+      noSensors
+    );
+    await feed.reload();
+
+    const first = feed.showMore();
+    const second = feed.showMore();
+    expect(feed.loadingMore.value).toBe(true);
+    expect(mocked).toHaveBeenCalledTimes(2);
+
+    release(page(many(2, "d1", "next")));
+    await Promise.all([first, second]);
+
+    expect(feed.visible.value).toHaveLength(7);
+    expect(feed.loadingMore.value).toBe(false);
+  });
+
+  it("resets the window on reload", async () => {
+    mocked.mockResolvedValue(page(many(7, "d1")));
+    const feed = useDeviceNotifications(
+      computed(() => "d1"),
+      noSensors
+    );
+    await feed.reload();
+    await feed.showMore();
+    expect(feed.visible.value).toHaveLength(7);
+
+    await feed.reload();
+
+    expect(feed.visible.value).toHaveLength(5);
+    expect(feed.canShowMore.value).toBe(true);
+  });
+
+  it("drops a late next page after the device changed", async () => {
+    let release: (page: Result<NotificationPage, string>) => void = () => {};
+    mocked
+      .mockResolvedValueOnce(page(many(5, "d1"), "cursor-1"))
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            release = resolve;
+          })
+      )
+      .mockResolvedValueOnce(firstPage(raw("d2-0", "d2")));
+    const deviceId = ref("d1");
+
+    const feed = useDeviceNotifications(
+      computed(() => deviceId.value),
+      noSensors
+    );
+    await feed.reload();
+    const pending = feed.showMore();
+    expect(feed.loadingMore.value).toBe(true);
+
+    deviceId.value = "d2";
+    await vi.waitFor(() =>
+      expect(feed.items.value.map((i) => i.id)).toEqual(["d2-0"])
+    );
+
+    release(page(many(3, "d1", "next")));
+    await pending;
+
+    expect(feed.items.value.map((i) => i.id)).toEqual(["d2-0"]);
+    expect(feed.visible.value).toHaveLength(1);
+    expect(feed.loadingMore.value).toBe(false);
+    expect(feed.canShowMore.value).toBe(false);
   });
 });

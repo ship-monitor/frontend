@@ -51,7 +51,6 @@ import DeviceStatusLine from "@/components/devices/DeviceStatusLine.vue";
 import type { DeviceStatus } from "@/stores/devicesStore";
 import { route } from "@/constants/routes";
 import { useBackTo } from "@/composables/useBackTo";
-import { formatDate } from "@/utils/datetime";
 
 const props = defineProps<{
   name: string;
@@ -84,14 +83,4 @@ const infoUpdatedAt = computed(() => {
 });
 
 const down = computed(() => ["offline", "error"].includes(deviceStatus.value));
-
-const updatedAt = computed(() => {
-  if (!down.value) return null;
-
-  const times = [props.lastSeen ?? null, props.batteryUpdatedAt ?? null].filter(
-    (time): time is number => time !== null
-  );
-
-  return times.length > 0 ? Math.max(...times) : null;
-});
 </script>

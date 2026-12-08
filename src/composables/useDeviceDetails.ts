@@ -32,8 +32,6 @@ export function useDeviceDetails(deviceId: ComputedRef<string>) {
   const statusUnknown = ref(true);
   const metrics = ref<MetricsSummary>({ ...emptyMetricsSummary });
   const sensors = ref<SensorWithTemperature[]>([]);
-  const sensorsLoading = ref(true);
-  const sensorsError = ref("");
   const settings = ref<DeviceSettings>({ id: "", name: "" });
   const saving = ref(false);
   const saveError = ref("");
@@ -44,18 +42,15 @@ export function useDeviceDetails(deviceId: ComputedRef<string>) {
   let generation = 0;
 
   async function loadSensors() {
-    sensorsLoading.value = true;
     const result = await getSensorsWithTemperatures(deviceId.value);
     result
       .map((list) => {
         sensors.value = list;
-        sensorsError.value = "";
       })
       .inspectErr((err) => {
-        sensorsError.value = err;
+        console.error("Failed to load sensors: %s", err);
       })
       .unwrapOr(undefined);
-    sensorsLoading.value = false;
   }
 
   async function loadMetrics() {
@@ -162,8 +157,6 @@ export function useDeviceDetails(deviceId: ComputedRef<string>) {
     deviceName.value = "";
     deviceFirmware.value = null;
     sensors.value = [];
-    sensorsLoading.value = true;
-    sensorsError.value = "";
     metrics.value = { ...emptyMetricsSummary };
   }
 
@@ -194,8 +187,6 @@ export function useDeviceDetails(deviceId: ComputedRef<string>) {
     statusUnknown,
     metrics,
     sensors,
-    sensorsLoading,
-    sensorsError,
     settings,
     saving,
     saveError,
